@@ -21,10 +21,12 @@ scripts/build-docs.js  ◄── checked out at the ── uses: hebda-dev/mydev
   at exactly that commit. The site always documents the version of the action that deployed it. When
   Dependabot bumps the pin, the docs move with it, so there is no second reference to keep in sync.
 - **No dependencies.** `scripts/build-docs.js` uses only Node.js built-ins. Markdown is rendered by GitHub's
-  own [Markdown API](https://docs.github.com/en/rest/markdown/markdown), the same renderer as on github.com,
-  which also sanitizes the HTML. The script adds heading anchors, rewrites links between pages to `.html`
-  and points links to other repository files at GitHub. A link to a page that is not in
-  [`docs/site.json`](https://github.com/hebda-dev/mydevil-deploy/blob/main/docs/site.json) fails the build.
+  own [Markdown API](https://docs.github.com/en/rest/markdown/markdown) the way github.com renders README
+  files, and the API also sanitizes the HTML. GitHub alerts (`> [!NOTE]`) would show there as a plain quote
+  and footnote links would not work, so the docs use neither. The script adds heading anchors, rewrites
+  links between pages to `.html` and points links to other repository files at GitHub. A link to a page that
+  is not in [`docs/site.json`](https://github.com/hebda-dev/mydevil-deploy/blob/main/docs/site.json) fails
+  the build.
 - **No secrets in the build.** The build job has no environment and only `contents: read`. The deploy job
   gets the key, downloads the built site and runs nothing but this action
   (see [Hardening the deploy key](security.md#hardening-the-deploy-key)).

@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // Builds the documentation site from docs/*.md into static HTML. Zero dependencies: Markdown is
-// rendered by GitHub's own Markdown API (the same renderer as on github.com, output is sanitized),
-// everything else is Node.js built-ins.
+// rendered by GitHub's own Markdown API (README-file rendering, output is sanitized), everything else
+// is Node.js built-ins.
 //
 // Usage: node scripts/build-docs.js --out <empty dir> [--docs <docs dir>] [--ref <git ref for source links>]
 // Environment: GITHUB_TOKEN (recommended, raises the API rate limit), GITHUB_API_URL (optional).
@@ -75,19 +75,29 @@ function rewriteLinks(html, { pageFile, pages, repository, ref }) {
   });
 }
 
+// README rendering wraps every heading in <div class="markdown-heading"> and puts GitHub's own permalink after it
+// (an empty <a class="anchor"> whose id="user-content-…" only github.com's JavaScript resolves). addHeadingIds
+// gives the heading a working id and anchor, so the wrapper and that extra focusable link are dropped first.
+const GITHUB_HEADING =
+  /<div class="markdown-heading"[^>]*>(<h([1-6])\b[^>]*>(?:(?!<\/h\2>)[\s\S])*<\/h\2>)<a\b[^>]*\bclass="anchor"[^>]*>(?:(?!<\/a>)[\s\S])*<\/a><\/div>/g;
+
 function postProcess(html, opts) {
-  return rewriteLinks(addHeadingIds(html), opts)
+  return rewriteLinks(addHeadingIds(html.replace(GITHUB_HEADING, '$1')), opts)
     .replace(/<\/?markdown-accessiblity-table>/g, '');
 }
 
-async function renderMarkdown(text, { apiUrl, token, repository }) {
+// Mode 'markdown' renders like a README file on github.com. Mode 'gfm' renders like an issue comment and
+// turns every newline inside a paragraph into <br>, which breaks the hard-wrapped docs mid-sentence.
+// 'markdown' keeps tables and syntax highlighting but shows alerts (> [!NOTE]) as a plain blockquote and
+// links footnotes to ids it does not emit, so test/docs.test.js keeps both out of the docs.
+async function renderMarkdown(text, { apiUrl, token }) {
   const headers = { accept: 'application/vnd.github+json', 'content-type': 'application/json', 'x-github-api-version': '2022-11-28' };
   if (token) headers.authorization = `Bearer ${token}`;
   for (let attempt = 1; ; attempt++) {
     const res = await fetch(`${apiUrl}/markdown`, {
       method: 'POST',
       headers,
-      body: JSON.stringify({ text, mode: 'gfm', context: repository }),
+      body: JSON.stringify({ text, mode: 'markdown' }),
       signal: AbortSignal.timeout(30000),
     });
     if (res.ok) return res.text();
@@ -205,7 +215,7 @@ async function build({ docsDir, outDir, ref, apiUrl, token, log = () => {} }) {
 
   for (const [file, { lang, page, md }] of sources) {
     log(`render ${file}`);
-    const html = postProcess(await renderMarkdown(md, { apiUrl, token, repository: site.repository }), {
+    const html = postProcess(await renderMarkdown(md, { apiUrl, token }), {
       pageFile: file,
       pages,
       repository: site.repository,

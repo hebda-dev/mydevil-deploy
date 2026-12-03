@@ -60,6 +60,18 @@ test('every docs page is listed in site.json (nothing is silently left out of th
   }
 });
 
+test('docs pages use no GitHub alerts or footnotes (the site cannot render them)', () => {
+  // The builder renders in 'markdown' mode (see renderMarkdown): > [!NOTE] and the like become a plain
+  // blockquote, and footnote links point at ids the API does not emit.
+  const problems = [];
+  for (const f of MD_FILES.filter((x) => x.startsWith('docs'))) {
+    const md = stripCode(fs.readFileSync(path.join(ROOT, f), 'utf8'));
+    if (/^[ \t]*>[ \t]*\[!(NOTE|TIP|IMPORTANT|WARNING|CAUTION)\]/im.test(md)) problems.push(`${f}: alert (use > **Note:** …)`);
+    if (/\[\^[^\]\s]+\]/.test(md)) problems.push(`${f}: footnote`);
+  }
+  assert.deepEqual(problems, []);
+});
+
 test('relative links in the READMEs and docs point to existing files and anchors', () => {
   const problems = [];
   for (const file of MD_FILES) {
@@ -101,6 +113,17 @@ test('addHeadingIds adds ids with GitHub-style suffixes for duplicates', () => {
   assert.match(html, /<h2 id="usage">/);
   assert.match(html, /<h3 id="usage-1" dir="auto">/);
   assert.match(html, /<h2 id="ab-x">/);
+});
+
+test('postProcess drops the wrapper and permalink that README rendering adds to every heading', () => {
+  const gh = (h, text, id) =>
+    `<div class="markdown-heading"><${h} class="heading-element">${text}</${h}><a id="user-content-${id}" class="anchor" aria-label="Permalink: ${text}" href="#${id}"><span aria-hidden="true" class="octicon octicon-link"></span></a></div>`;
+  const opts = { pageFile: 'index.md', pages: new Set(['index.md']), repository: 'o/r', ref: 'abc123' };
+  assert.equal(
+    docs.postProcess(`${gh('h2', 'Usage', 'usage')}\n<p>x</p>\n${gh('h3', '<code>a</code> b', 'a-b')}`, opts),
+    '<h2 id="usage" class="heading-element"><a class="anchor" href="#usage" aria-hidden="true">#</a>Usage</h2>\n<p>x</p>\n' +
+      '<h3 id="a-b" class="heading-element"><a class="anchor" href="#a-b" aria-hidden="true">#</a><code>a</code> b</h3>',
+  );
 });
 
 test('rewriteLinks maps pages to .html, repository files to GitHub, and rejects unknown pages', () => {
@@ -161,7 +184,9 @@ test('build renders every page through the API and writes a complete static site
       const { text, mode, context } = JSON.parse(body);
       seen.push({ url: req.url, auth: req.headers.authorization, mode, context, text });
       const title = text.split('\n')[0].slice(2).replace(/</g, '&lt;');
-      res.end(`<h1>${title}</h1>\n<p><a href="guide.md#guide">g</a> <a href="${text.includes('pl/') ? '../../' : '../'}LICENSE">l</a></p>`);
+      // Shaped like README rendering: a wrapper div and GitHub's own permalink after the heading.
+      const permalink = `<a id="user-content-x" class="anchor" aria-label="Permalink: ${title}" href="#x"><span aria-hidden="true" class="octicon octicon-link"></span></a>`;
+      res.end(`<div class="markdown-heading"><h1 class="heading-element">${title}</h1>${permalink}</div>\n<p><a href="guide.md#guide">g</a> <a href="${text.includes('pl/') ? '../../' : '../'}LICENSE">l</a></p>`);
     });
   });
   try {
@@ -172,14 +197,16 @@ test('build renders every page through the API and writes a complete static site
     });
     assert.equal(r.status, 0, r.out);
     assert.equal(seen.length, 4);
-    assert.ok(seen.every((s) => s.url === '/markdown' && s.auth === 'Bearer test-token' && s.mode === 'gfm' && s.context === 'o/r'));
+    // README-file rendering: 'gfm' would turn the newlines of hard-wrapped paragraphs into <br>.
+    assert.ok(seen.every((s) => s.url === '/markdown' && s.auth === 'Bearer test-token' && s.mode === 'markdown' && s.context === undefined));
 
     for (const f of ['index.html', 'guide.html', 'pl/index.html', 'pl/guide.html', 'style.css', 'favicon.svg', '404.html', 'version.txt', 'schema/v1.json']) {
       assert.ok(fs.existsSync(path.join(out, f)), `${f} missing`);
     }
     const guide = fs.readFileSync(path.join(out, 'guide.html'), 'utf8');
     assert.match(guide, /<title>Guide &lt;b&gt; — T &amp; Co<\/title>/);
-    assert.match(guide, /<h1 id="guide-b">/);
+    assert.match(guide, /<h1 id="guide-b" class="heading-element"><a class="anchor" href="#guide-b" aria-hidden="true">#<\/a>Guide &lt;b><\/h1>\n<p>/);
+    assert.ok(!/markdown-heading|user-content-/.test(guide), "GitHub's own heading permalink is dropped");
     assert.match(guide, /href="guide\.html#guide"/);
     assert.match(guide, /href="https:\/\/github\.com\/o\/r\/blob\/deadbeef\/LICENSE"/);
     assert.match(guide, /<a href="guide\.html" aria-current="page">/);

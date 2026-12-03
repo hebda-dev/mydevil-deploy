@@ -22,9 +22,11 @@ scripts/build-docs.js  ◄── checkout tego samego ── uses: hebda-dev/myd
   Dependabot podbije przypięcie, dokumentacja zmieni się razem z nim, więc nie ma drugiej referencji do
   pilnowania.
 - **Bez zależności.** `scripts/build-docs.js` używa tylko wbudowanych modułów Node.js. Markdown renderuje
-  [Markdown API](https://docs.github.com/en/rest/markdown/markdown) GitHuba, czyli ten sam mechanizm co na
-  github.com, który przy okazji oczyszcza HTML. Skrypt dodaje kotwice nagłówków, zamienia linki między
-  stronami na `.html`, a linki do innych plików repozytorium kieruje na GitHub. Link do strony, której nie ma
+  [Markdown API](https://docs.github.com/en/rest/markdown/markdown) GitHuba tak, jak github.com renderuje
+  pliki README, i przy okazji oczyszcza HTML. Alerty GitHuba (`> [!NOTE]`) wyglądałyby tam jak zwykły
+  cytat, a linki przypisów by nie działały, więc dokumentacja z nich nie korzysta. Skrypt dodaje kotwice
+  nagłówków, zamienia linki między stronami na `.html`, a linki do innych plików repozytorium kieruje na
+  GitHub. Link do strony, której nie ma
   w [`docs/site.json`](https://github.com/hebda-dev/mydevil-deploy/blob/main/docs/site.json), przerywa build.
 - **Bez sekretów w buildzie.** Job budujący nie ma środowiska i ma tylko `contents: read`. Job z deployem
   dostaje klucz, pobiera zbudowaną stronę i nie uruchamia nic poza tą akcją
