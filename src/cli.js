@@ -86,6 +86,7 @@ ${helpEntry('  --yes, -y', ['Ask nothing: take --preset, --host, --username, --e
 ${helpEntry('  --dry-run', ['Show the files, their contents and the server changes; change nothing'])}
 ${helpEntry('  --no-server', ['Do not connect: no host key, website check, deploy key or server changes'])}
 ${helpEntry('  --no-deploy-key', ['Connect and set up the server, but make no deploy key'])}
+${helpEntry('  --no-openbasedir', ['Do not set php_openbasedir (it replaces the current value, which devil', 'cannot show); the next steps give the command to run yourself'])}
 ${helpEntry('  --key-file <file>', ['Write the new deploy key to this 0600 file instead of storing it with', 'gh/glab (one environment; delete the file once the key is in CI)'])}
 ${helpEntry('  --output, -o <file>', ['Config file (default mydevil-deploy.json; an existing one is updated);', '--force replaces it and existing CI files; --lang <en|pl>'])}
 ${helpEntry('unlock --force', ['Remove the server lock left by a deployment that was killed', '(takes the same connection settings and target or domain)'])}

@@ -21,6 +21,9 @@ contract. A published preset version (for example `laravel@1`) never changes, al
   one below.
 - **`check` and `doctor`** warn when a list replaces the preset's and leaves out some of its entries (for example
   an own `exclude` without `vendor/` in a Laravel project).
+- **`init --no-openbasedir`**, and in a terminal a question of its own before `init` sets `php_openbasedir`: the new
+  value replaces the current one, which `devil` cannot show, so directories added by hand would be lost. When it is
+  skipped, the next steps give the command to run yourself.
 
 ## [0.1.1] - 2026-12-04
 

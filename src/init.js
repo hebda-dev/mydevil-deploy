@@ -153,7 +153,7 @@ function ciArg(v) {
 /**
  * @typedef {{
  *   preset?: string, host?: string, username?: string, domain?: string, env?: string, ci?: string,
- *   noServer?: boolean, noDeployKey?: boolean, keyFile?: string,
+ *   noServer?: boolean, noDeployKey?: boolean, noOpenbasedir?: boolean, keyFile?: string,
  * }} InitFlags
  * @typedef {(cmd: string, args: string[], opts?: { capture?: boolean, input?: string }) => Promise<string>} Run
  * @typedef {{ hostname: string, port: string, knownLine: string, sites: import('./remote/devil.js').Site[],
@@ -316,6 +316,8 @@ async function runInit({ input, output, cwd, file, force, interactive, dryRun, f
     const stored = {};
     /** @type {{ env: string, target: string, entries: string }[]} targets the first atomic deployment would refuse (MDD-407) */
     const adopt = [];
+    /** @type {{ domain: string, command: string }[]} php_openbasedir left to the user (--no-openbasedir or a no) */
+    const openbasedir = [];
     let keyNote = '';
     if (remote) {
       const expires = new Date(today.getTime() + KEY_DAYS * 24 * 60 * 60 * 1000);
@@ -371,10 +373,22 @@ async function runInit({ input, output, cwd, file, force, interactive, dryRun, f
           const abs = live.startsWith('/') ? live : `${home}/${live}`;
           const value = `${abs}:${abs}.shared`;
           assertSafeRemotePath(abs);
-          changes.push({
-            label: t(lang, 'init.change.openbasedir', { domain: env.domain, value }),
-            apply: async () => `${(await remote.capture(`devil www options ${env.domain} php_openbasedir ${value}`)).trim().split('\n')[0]}`,
-          });
+          const command = `devil www options ${env.domain} php_openbasedir ${value}`;
+          // devil can set php_openbasedir but not show it, so the new value replaces directories the user may
+          // have added: in a terminal ask for this change on its own; --no-openbasedir leaves it to the user.
+          const set = !flags.noOpenbasedir && (!interactive || dryRun || await p.yesNo({
+            title: t(lang, 'init.q.openbasedir', { domain: env.domain, value }),
+            help: [t(lang, 'init.q.openbasedir.help', { domain: env.domain })],
+            def: true,
+          }));
+          if (set) {
+            changes.push({
+              label: t(lang, 'init.change.openbasedir', { domain: env.domain, value }),
+              apply: async () => `${(await remote.capture(command)).trim().split('\n')[0]}`,
+            });
+          } else {
+            openbasedir.push({ domain: env.domain, command });
+          }
         }
       }
     }
@@ -436,6 +450,7 @@ async function runInit({ input, output, cwd, file, force, interactive, dryRun, f
         : t(lang, /** @type {any} */ (`init.next.secret.${ci}`), { env: e.name, file: rel }))),
       ...(doctor && remote ? [] : [t(lang, 'init.next.doctor', { file: rel, env })]),
       ...adopt.map((a) => t(lang, 'init.next.adopt', { env: a.env, target: a.target, entries: a.entries, file: rel })),
+      ...openbasedir.map((o) => t(lang, 'init.next.openbasedir', o)),
       ...(written.length ? [t(lang, 'init.next.commit', { files: written.join(' ') })] : []),
     ];
     if (doctor && remote) {

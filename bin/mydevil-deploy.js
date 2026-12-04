@@ -95,6 +95,7 @@ async function init(argv) {
         lang: { type: 'string' },
         'no-server': { type: 'boolean' },
         'no-deploy-key': { type: 'boolean' },
+        'no-openbasedir': { type: 'boolean' },
         'key-file': { type: 'string' },
         help: { type: 'boolean', short: 'h' },
       },
@@ -118,7 +119,8 @@ async function init(argv) {
     dryRun: Boolean(args['dry-run']),
     flags: {
       preset: args.preset, host: args.host, username: args.username, domain: args.domain, env: args.env, ci: args.ci,
-      noServer: Boolean(args['no-server']), noDeployKey: Boolean(args['no-deploy-key']), keyFile: args['key-file'],
+      noServer: Boolean(args['no-server']), noDeployKey: Boolean(args['no-deploy-key']),
+      noOpenbasedir: Boolean(args['no-openbasedir']), keyFile: args['key-file'],
     },
     lang,
     // ssh and ssh-keygen with the user's own setup (agent, ~/.ssh/config, known_hosts); output is read, not shown.

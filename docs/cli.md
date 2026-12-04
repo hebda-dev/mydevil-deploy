@@ -125,7 +125,11 @@ Then it shows the files it will write and the **changes on the server**, and ask
 - For presets that share `.env` (Laravel, Django): `<target>.shared/.env` (0600), only when there is none yet
   (an existing one is not listed and stays as it is).
 - For PHP websites with shared paths: `php_openbasedir` of the website set to the target and its shared
-  directory (it replaces the current value; PHP sees it within about 5 minutes).
+  directory, so PHP can read the shared files (PHP sees it within about 5 minutes). It **replaces** the current
+  value, and `devil` cannot show that value first, so directories you added yourself would be gone. In a terminal
+  `init` asks for this change on its own; with no, or with `--no-openbasedir`, it changes nothing and the next steps
+  give the command to run yourself, where you can add your directories after a colon:
+  `devil www options example.com php_openbasedir <target>:<target>.shared:<your directories>`.
 
 Every change can run again safely. At the end `init` runs `doctor`. When the target already holds files this tool
 did not deploy (a new MyDevil website has the panel's default `index.html`), the next steps say to add
@@ -151,6 +155,7 @@ npx --yes mydevil-deploy@0.1.1 init --yes --preset laravel --host s1.mydevil.net
 | `--dry-run` | show the files, their contents and the server changes; change nothing |
 | `--no-server` | do not connect: no host key, website check, deploy key or server changes |
 | `--no-deploy-key` | set up the server, but make no deploy key |
+| `--no-openbasedir` | do not set `php_openbasedir`; the next steps give the command to run yourself |
 | `--key-file <file>` | write the new deploy key to this 0600 file instead of `gh`/`glab` (one environment) |
 | `--output`, `-o <file>` | the config file (default `mydevil-deploy.json`) |
 | `--force` | start the config over and replace existing CI files |

@@ -126,7 +126,11 @@ Potem pokazuje pliki, które zapisze, i **zmiany na serwerze**, i pyta jeszcze r
 - Dla presetów, które współdzielą `.env` (Laravel, Django): `<target>.shared/.env` (0600), tylko gdy jeszcze go
   nie ma (istniejącego nie ma na liście i zostaje bez zmian).
 - Dla stron PHP ze ścieżkami wspólnymi: `php_openbasedir` strony ustawione na katalog docelowy i jego katalog
-  wspólny (zastępuje obecną wartość; PHP widzi ją w ciągu około 5 minut).
+  wspólny, żeby PHP czytało pliki wspólne (PHP widzi zmianę w ciągu około 5 minut). To **zastępuje** obecną
+  wartość, a `devil` nie potrafi jej wcześniej pokazać, więc katalogi dodane przez ciebie by zniknęły. W terminalu
+  `init` pyta o tę zmianę osobno; po odpowiedzi „nie” albo z `--no-openbasedir` niczego nie zmienia, a następne
+  kroki podają komendę do uruchomienia samodzielnie, w której po dwukropku dopiszesz własne katalogi:
+  `devil www options example.com php_openbasedir <cel>:<cel>.shared:<twoje katalogi>`.
 
 Każdą zmianę można bezpiecznie powtórzyć. Na koniec `init` uruchamia `doctor`. Gdy w katalogu docelowym są już
 pliki, których nie wdrożyło to narzędzie (nowa strona MyDevil ma domyślny `index.html` z panelu), kolejne kroki
@@ -150,6 +154,7 @@ npx --yes mydevil-deploy@0.1.1 init --yes --preset laravel --host s1.mydevil.net
 | `--dry-run` | pokaż pliki, ich zawartość i zmiany na serwerze; niczego nie zmieniaj |
 | `--no-server` | nie łącz się: bez klucza hosta, sprawdzenia strony, klucza wdrożeniowego i zmian na serwerze |
 | `--no-deploy-key` | przygotuj serwer, ale nie twórz klucza wdrożeniowego |
+| `--no-openbasedir` | nie ustawiaj `php_openbasedir`; następne kroki podadzą komendę do uruchomienia samodzielnie |
 | `--key-file <plik>` | zapisz nowy klucz wdrożeniowy do tego pliku 0600 zamiast do `gh`/`glab` (jedno środowisko) |
 | `--output`, `-o <plik>` | plik konfiguracyjny (domyślnie `mydevil-deploy.json`) |
 | `--force` | zacznij konfigurację od nowa i zastąp istniejące pliki CI |

@@ -159,6 +159,18 @@ const MESSAGES = Object.freeze({
     en: 'Check everything before the first deployment: mydevil-deploy doctor -c {file} --env {env}',
     pl: 'Sprawdź wszystko przed pierwszym deployem: mydevil-deploy doctor -c {file} --env {env}',
   },
+  'init.q.openbasedir': {
+    en: 'Set php_openbasedir of {domain} to {value}?',
+    pl: 'Ustawić php_openbasedir dla {domain} na {value}?',
+  },
+  'init.q.openbasedir.help': {
+    en: 'PHP can then read the shared directory. This replaces the current value, which devil cannot show: directories you added yourself must be added again (devil www options {domain} php_openbasedir <value>:<your directories>). No: the next steps give the command to run yourself.',
+    pl: 'Dzięki temu PHP przeczyta katalog współdzielony. To zastępuje obecną wartość, której devil nie pokazuje: katalogi dodane przez ciebie trzeba dopisać ponownie (devil www options {domain} php_openbasedir <wartość>:<twoje katalogi>). Nie: następne kroki podadzą komendę do uruchomienia samodzielnie.',
+  },
+  'init.next.openbasedir': {
+    en: 'PHP of {domain} can read the shared directory only after php_openbasedir lists it. On the server, add any directories of your own after a colon and run: {command} (PHP sees it within about 5 minutes).',
+    pl: 'PHP strony {domain} przeczyta katalog współdzielony dopiero, gdy wymieni go php_openbasedir. Na serwerze dopisz po dwukropku ewentualne własne katalogi i uruchom: {command} (PHP widzi zmianę w ciągu około 5 minut).',
+  },
   'init.next.adopt': {
     en: 'The first deployment of {env} needs adopt once: {target} has files this tool did not deploy ({entries}; a new website holds MyDevil\'s default page). Add "adopt": true to environments.{env} in {file} (a copy stays in {target}.pre-mydevil-deploy) and remove it after that deployment.',
     pl: 'Pierwszy deploy {env} wymaga jednorazowo adopt: {target} zawiera pliki, których nie wdrożył mydevil-deploy ({entries}; nowa strona ma domyślną stronę MyDevil). Dopisz "adopt": true do environments.{env} w {file} (kopia zostanie w {target}.pre-mydevil-deploy) i usuń je po tym deployu.',

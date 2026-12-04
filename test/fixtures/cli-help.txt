@@ -63,6 +63,8 @@ Setup:
     --dry-run                  Show the files, their contents and the server changes; change nothing
     --no-server                Do not connect: no host key, website check, deploy key or server changes
     --no-deploy-key            Connect and set up the server, but make no deploy key
+    --no-openbasedir           Do not set php_openbasedir (it replaces the current value, which devil
+                               cannot show); the next steps give the command to run yourself
     --key-file <file>          Write the new deploy key to this 0600 file instead of storing it with
                                gh/glab (one environment; delete the file once the key is in CI)
     --output, -o <file>        Config file (default mydevil-deploy.json; an existing one is updated);

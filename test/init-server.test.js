@@ -8,6 +8,9 @@ import { spawn, spawnSync } from 'node:child_process';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
+import { PassThrough } from 'node:stream';
+import { runInit } from '../src/init.js';
+import { runProcess } from '../src/ssh.js';
 
 const ROOT = path.join(import.meta.dirname, '..');
 const CLI = path.join(ROOT, 'bin', 'mydevil-deploy.js');
@@ -143,6 +146,15 @@ test('init with the server: Laravel gets a private .env and php_openbasedir; Git
     assert.doesNotMatch(again.stdout, /\.env \(0600\)|: domains\/shop\.example\.com\/public_html\.shared\/\.env/, 'an existing .env is not a change');
     assert.equal(fs.readFileSync(env, 'utf8'), 'APP_KEY=mine\n');
 
+    // --no-openbasedir: devil is not called again; the next steps give the command instead.
+    const devilLog = path.join(d.remote, 'devil.log');
+    const before = fs.readFileSync(devilLog, 'utf8');
+    const skip = cli(d, ['init', '--yes', '--force', '--host', 's1.mydevil.net', '--username', 'login', '--domain', 'shop.example.com', '--ci', 'gitlab', '--no-deploy-key', '--no-openbasedir']);
+    assert.equal(skip.status, 0, skip.stdout + skip.stderr);
+    assert.equal(fs.readFileSync(devilLog, 'utf8'), before, '--no-openbasedir changed php_openbasedir');
+    assert.doesNotMatch(skip.stdout, /^ {2}php_openbasedir of /m, 'not listed as a change');
+    assert.match(skip.stdout, new RegExp(`^ {2}\\d\\. PHP of shop\\.example\\.com can read the shared directory only after php_openbasedir lists it\\. .*run: devil www options shop\\.example\\.com php_openbasedir ${d.remote}/domains/shop\\.example\\.com/public_html:`, 'm'));
+
     // The suggested config is valid, and with it a deployment adopts the default page (CLI with the key).
     const cfgPath = path.join(d.project, 'mydevil-deploy.json');
     const cfg = JSON.parse(fs.readFileSync(cfgPath, 'utf8'));
@@ -240,6 +252,44 @@ test('init with the server: unknown host key, wrong website, no gh, a failing gh
     r = cli(d, ['init', '--yes', '--force', '--host', 's1.mydevil.net', '--username', 'login', '--env', 'production,staging', '--domain', 'example.com,example.com', '--key-file', 'k2']);
     assert.match(r.stderr, /MDD-602: --key-file works with one environment/);
   } finally {
+    fs.rmSync(d.root, { recursive: true, force: true });
+  }
+});
+
+test('init with the server, in a terminal: php_openbasedir is asked for on its own; no leaves it to the user', { skip: !hasTools }, async () => {
+  const d = setup('laravel', [['shop.example.com', 'php']]);
+  const saved = { PATH: process.env.PATH, HOME: process.env.HOME };
+  process.env.PATH = `${d.bin}:${process.env.PATH}`;
+  process.env.HOME = d.home;
+  try {
+    const answer = async (answers) => {
+      const input = new PassThrough();
+      const output = new PassThrough();
+      let text = '';
+      output.on('data', (b) => (text += b));
+      for (const a of answers) input.write(`${a}\n`);
+      await runInit({
+        input, output, cwd: d.project, file: 'mydevil-deploy.json', force: true, interactive: true, dryRun: false,
+        flags: { preset: 'laravel', host: 's1.mydevil.net', username: 'login', domain: 'shop.example.com', ci: 'github', noDeployKey: true },
+        lang: 'en', version: '1.0.0', validate: () => {}, run: (cmd, args, opts = {}) => runProcess(cmd, args, opts),
+      });
+      return text;
+    };
+    const devilLog = path.join(d.remote, 'devil.log');
+    // Defaults for preset, server, environments, domain and CI; then no to php_openbasedir, yes to the rest.
+    let text = await answer(['', '', '', '', '', 'n', 'y']);
+    assert.match(text, /Set php_openbasedir of shop\.example\.com to \/.*\/public_html:\/.*\/public_html\.shared\?/);
+    assert.match(text, /This replaces the current value, which devil cannot show/);
+    assert.ok(!fs.existsSync(devilLog) || !/php_openbasedir/.test(fs.readFileSync(devilLog, 'utf8')), 'a no still changed php_openbasedir');
+    assert.match(text, /\d\. PHP of shop\.example\.com can read the shared directory only after php_openbasedir lists it\. .*run: devil www options shop\.example\.com php_openbasedir /);
+    // Yes (the default): set, and listed with the other changes.
+    text = await answer(['', '', '', '', '', '', 'y']);
+    assert.match(fs.readFileSync(devilLog, 'utf8'), /^devil www options shop\.example\.com php_openbasedir .*public_html\.shared$/m);
+    assert.match(text, /^ {2}php_openbasedir of shop\.example\.com: /m);
+    assert.doesNotMatch(text, /can read the shared directory only after/);
+  } finally {
+    process.env.PATH = saved.PATH;
+    process.env.HOME = saved.HOME;
     fs.rmSync(d.root, { recursive: true, force: true });
   }
 });
