@@ -21,6 +21,8 @@ contract. A published preset version (for example `laravel@1`) never changes, al
   one below.
 - **`check` and `doctor`** warn when a list replaces the preset's and leaves out some of its entries (for example
   an own `exclude` without `vendor/` in a Laravel project).
+- **`check` and `doctor`** warn when a command runs `composer install` but the source has no `composer.lock`: every
+  deployment would then install the newest versions allowed, not the ones you tested.
 
 ## [0.1.1] - 2026-12-04
 

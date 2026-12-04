@@ -34,6 +34,7 @@ przerywają joba. Opisy błędów z kodem są po angielsku, wskazówki po polsku
 | `preset` | czy jest nowsza wersja [presetu](presets.md); czy twoja lista (`exclude`, `shared`…) zastępuje listę presetu i pomija jego wpisy (zachowasz je przez [`"..."`](config.md#listy-zastąpić-czy-rozszerzyć)) |
 | `runtime` | każdą wersję z [runtime](config.md#wersje-runtimeów-i-placeholdery): ostrzeżenie od 90 dni przed końcem wsparcia (daty z endoflife.date, dołączone do paczki) i wersję, którą MyDevil wspiera najdłużej |
 | `workflow` | każdy krok w `.github/workflows/`, który używa tej akcji, i dołączenie `ci/gitlab.yml` w `.gitlab-ci.yml` muszą wskazywać pełne SHA commita, a nie tag ani gałąź |
+| `composer` | komenda z `composer install`, gdy źródło ma `composer.json`, a nie ma `composer.lock`: ostrzeżenie, bo każde wdrożenie instaluje wtedy najnowsze dozwolone wersje zamiast sprawdzonych |
 
 ## `doctor`: sprawdzenia na serwerze, tylko do odczytu
 
