@@ -253,3 +253,36 @@ test('offlineChecks: a list that leaves out entries of the preset is a warning; 
     fs.rmSync(dir, { recursive: true, force: true });
   }
 });
+
+test('offlineChecks: composer install without composer.lock is a warning', () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'doctor-lock-'));
+  try {
+    const file = path.join(dir, 'mydevil-deploy.json');
+    const run = (data, lang = 'en') => {
+      fs.writeFileSync(file, JSON.stringify(data));
+      return offlineChecks({ load: () => ({ resolved: resolveSettings({ file }), cfg: null }), where: 'f', cwd: dir, today: new Date('2026-12-04'), lang })
+        .findings.filter((x) => x.check === 'composer');
+    };
+    // No composer.json: nothing to lock.
+    assert.deepEqual(run({ preset: 'laravel@1' }), []);
+    fs.writeFileSync(path.join(dir, 'composer.json'), '{}');
+    let w = run({ preset: 'laravel@1' });
+    assert.equal(w.length, 1);
+    assert.equal(w[0].status, 'warning');
+    assert.equal(w[0].message, 'prepare_command runs composer install without ./composer.lock (composer.json is there): every deployment installs the newest versions allowed');
+    assert.match(w[0].fix, /commit composer\.lock/);
+    assert.match(run({ preset: 'php@1' }, 'pl')[0].message, /^prepare_command uruchamia composer install bez \.\/composer\.lock/);
+    // An own command, and a source directory.
+    fs.mkdirSync(path.join(dir, 'app'));
+    fs.writeFileSync(path.join(dir, 'app', 'composer.json'), '{}');
+    w = run({ source: 'app', after_activate_command: 'composer.phar install --no-dev' });
+    assert.equal(w[0].message.split(' ')[0], 'after_activate_command');
+    assert.match(w[0].message, / app\/composer\.lock /);
+    // A command without composer install, or the lock file present: fine.
+    assert.deepEqual(run({ prepare_command: 'composer dump-autoload' }), []);
+    fs.writeFileSync(path.join(dir, 'composer.lock'), '{}');
+    assert.deepEqual(run({ preset: 'laravel@1' }), []);
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+});

@@ -8,7 +8,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { CODES, MddError } from './errors.js';
 import { t } from './messages.js';
-import { facts, runtimeBinaries } from './runtime.js';
+import { facts, runtimeBinaries, COMMAND_SETTINGS } from './runtime.js';
 import { PRESETS, presetId } from './presets/index.js';
 import { parseWwwList, findSite, defaultTarget, PUBLIC_DIR } from './remote/devil.js';
 import { adoptionCheckScript, guardPaths, lockStatusScript } from './remote/guard.js';
@@ -79,9 +79,33 @@ function offlineChecks({ load, where, cwd, today, lang }) {
     findings.push(...presetListFindings(resolved, lang));
   }
 
+  findings.push(...composerLockFindings(resolved, cwd, lang));
   for (const [name, version] of Object.entries(resolved.runtime)) findings.push(runtimeFinding(name, version, today, lang));
   findings.push(...workflowFindings(cwd, lang));
   return { findings, resolved, cfg };
+}
+
+/** `composer install` in a command, also after {composer} became "<php> /usr/local/bin/composer". */
+const COMPOSER_INSTALL_RE = /(?:^|[\s/])composer(?:\.phar)?\s+install\b/;
+
+/**
+ * A warning when a command runs `composer install` while the source has composer.json but no composer.lock:
+ * Composer then resolves the newest versions on the server at every deployment, so two deployments of the same
+ * commit can install different code.
+ *
+ * @param {Resolved} resolved
+ * @param {string} cwd
+ * @param {Lang} lang
+ * @returns {Finding[]}
+ */
+function composerLockFindings(resolved, cwd, lang) {
+  const command = COMMAND_SETTINGS.find((name) => COMPOSER_INSTALL_RE.test(String(resolved.values[name] ?? '')));
+  if (!command) return [];
+  const source = path.resolve(cwd, String(resolved.values.source ?? '') || '.');
+  if (!fs.existsSync(path.join(source, 'composer.json')) || fs.existsSync(path.join(source, 'composer.lock'))) return [];
+  const rel = path.relative(cwd, source);
+  const vars = { command, lock: `${rel ? `${rel}/` : './'}composer.lock` };
+  return [{ status: 'warning', check: 'composer', message: t(lang, 'composer.nolock', vars), fix: t(lang, 'composer.nolock.fix', vars) }];
 }
 
 /**

@@ -33,6 +33,7 @@ on how to fix it. The exit code is 1 when there is an error and 0 otherwise, so 
 | `preset` | whether a newer version of the [preset](presets.md) exists; whether your list (`exclude`, `shared`…) replaces the preset's and leaves out some of its entries (keep them with [`"..."`](config.md#lists-replace-or-extend)) |
 | `runtime` | each [runtime](config.md#runtime-versions-and-placeholders) version: a warning from 90 days before its end of life (dates from endoflife.date, shipped with the package), and the version MyDevil supports longest |
 | `workflow` | every step in `.github/workflows/` that uses this action, and the include of `ci/gitlab.yml` in `.gitlab-ci.yml`, must name a full commit SHA, not a tag or a branch |
+| `composer` | a command that runs `composer install` while the source has `composer.json` but no `composer.lock`: a warning, because every deployment then installs the newest versions allowed instead of the ones you tested |
 
 ## `doctor`: read-only checks on the server
 

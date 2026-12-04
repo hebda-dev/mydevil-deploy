@@ -17,6 +17,14 @@ const MESSAGES = Object.freeze({
     en: 'Read what changed on the Presets page, then set "preset": "{newest}" when ready; {id} keeps working.',
     pl: 'Przeczytaj, co się zmieniło, na stronie Presety, a potem ustaw "preset": "{newest}"; {id} dalej działa.',
   },
+  'composer.nolock': {
+    en: '{command} runs composer install without {lock} (composer.json is there): every deployment installs the newest versions allowed',
+    pl: '{command} uruchamia composer install bez {lock} (composer.json jest): każde wdrożenie instaluje najnowsze dozwolone wersje',
+  },
+  'composer.nolock.fix': {
+    en: 'Run composer install (or composer update) locally and commit composer.lock, so every deployment installs the same, tested versions.',
+    pl: 'Uruchom lokalnie composer install (albo composer update) i zacommituj composer.lock, żeby każde wdrożenie instalowało te same, sprawdzone wersje.',
+  },
   'preset.list.dropped': {
     en: '{setting} ({origin}) replaces the list of preset {id} and leaves out: {missing}',
     pl: '{setting} ({origin}) zastępuje listę presetu {id} i pomija: {missing}',
