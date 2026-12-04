@@ -51,7 +51,7 @@ Drop `--dry-run` to deploy for real. Options use the [input](inputs.md) names in
 | `--source` | `source`, relative to the current directory. It must stay inside it, so `..` is rejected |
 | `--source-git`, `--allow-dirty` | `source_git`; `--allow-dirty` uploads the last commit even with uncommitted changes (see [Uploading the last commit](#uploading-the-last-commit)) |
 | `--domain`, `--target` | `domain`, `target` |
-| `--exclude <pattern>` | `exclude`. Repeat the option for several patterns. Giving it replaces the default (`.github/`) |
+| `--exclude <pattern>` | `exclude`. Repeat the option for several patterns. Giving it replaces the default (`.github/`) or the list from the file and the preset; `--exclude ...` keeps that list ([Lists](config.md#lists-replace-or-extend)) |
 | `--strategy`, `--adopt`, `--delete`, `--dry-run` (`-n`) | `strategy` (`atomic`, the default, or `sync`), `adopt`, `delete`, `dry_run` |
 | `--keep-releases <n>` | `keep_releases` |
 | `--rollback-on-failure <true\|false>` | `rollback_on_failure` |

@@ -95,6 +95,25 @@ port          22                              default
 …
 ```
 
+### Lists: replace or extend
+
+A list (`exclude`, `shared`, `preserve`, `allow_files`) set on a stronger layer **replaces** the list below it
+as a whole, like any other setting. To keep the list below and add to it, put `"..."` in your list: it stands
+for the list of the weaker layers (or the built-in default) at that place. With the `laravel@1` preset:
+
+```json
+{
+  "preset": "laravel@1",
+  "exclude": ["...", ".npmrc"]
+}
+```
+
+gives `.github/`, `vendor/`, `node_modules/`, `.env`, `.npmrc`. Without `"..."`, only `.npmrc` would be excluded
+and `vendor/` would be uploaded. `"..."` works on every layer: in an environment it stands for the top level's list,
+in a workflow input it is a line of its own, on the command line `--exclude ...`. `--show-origin` names every layer
+the list comes from (`file + preset laravel@1`), and [`check`](doctor.md) warns when a list leaves out entries of
+the preset.
+
 Without `--show-origin` it prints the merged settings as JSON. `config validate` checks everything that can be
 checked without connecting (it exits with 1 and an [error code](errors.md) when something is wrong). Both take
 `--json`.

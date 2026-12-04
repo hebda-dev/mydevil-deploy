@@ -51,7 +51,7 @@ np. `prepare_command` → `--prepare-command`:
 | `--source` | `source`, względem bieżącego katalogu. Musi leżeć wewnątrz niego, więc `..` jest odrzucane |
 | `--source-git`, `--allow-dirty` | `source_git`; `--allow-dirty` wysyła ostatni commit mimo niezatwierdzonych zmian (zob. [Wysyłka ostatniego commita](#wysyłka-ostatniego-commita)) |
 | `--domain`, `--target` | `domain`, `target` |
-| `--exclude <wzorzec>` | `exclude`. Powtórz opcję dla kilku wzorców. Podanie jej zastępuje domyślną listę (`.github/`) |
+| `--exclude <wzorzec>` | `exclude`. Powtórz opcję dla kilku wzorców. Podanie jej zastępuje domyślną listę (`.github/`) albo listę z pliku i presetu; `--exclude ...` ją zachowuje ([Listy](config.md#listy-zastąpić-czy-rozszerzyć)) |
 | `--strategy`, `--adopt`, `--delete`, `--dry-run` (`-n`) | `strategy` (`atomic`, domyślnie, albo `sync`), `adopt`, `delete`, `dry_run` |
 | `--keep-releases <n>` | `keep_releases` |
 | `--rollback-on-failure <true\|false>` | `rollback_on_failure` |

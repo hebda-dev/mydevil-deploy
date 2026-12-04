@@ -31,7 +31,7 @@ przerywają joba. Opisy błędów z kodem są po angielsku, wskazówki po polsku
 | Sprawdzenie | Co sprawdza |
 |---|---|
 | `config` | plik konfiguracyjny, jego środowisko i wszystkie ustawienia, jak `config validate` |
-| `preset` | czy jest nowsza wersja [presetu](presets.md) |
+| `preset` | czy jest nowsza wersja [presetu](presets.md); czy twoja lista (`exclude`, `shared`…) zastępuje listę presetu i pomija jego wpisy (zachowasz je przez [`"..."`](config.md#listy-zastąpić-czy-rozszerzyć)) |
 | `runtime` | każdą wersję z [runtime](config.md#wersje-runtimeów-i-placeholdery): ostrzeżenie od 90 dni przed końcem wsparcia (daty z endoflife.date, dołączone do paczki) i wersję, którą MyDevil wspiera najdłużej |
 | `workflow` | każdy krok w `.github/workflows/`, który używa tej akcji, i dołączenie `ci/gitlab.yml` w `.gitlab-ci.yml` muszą wskazywać pełne SHA commita, a nie tag ani gałąź |
 

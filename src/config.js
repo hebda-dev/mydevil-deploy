@@ -1,7 +1,8 @@
 // @ts-check
 // The config file (mydevil-deploy.json, design: m3-config-presets-plan.md §2): the settings of the registry under
 // their action input names, plus `$schema`, `preset` (src/presets/), `runtime` (src/runtime.js) and `environments`. Layers, lowest first:
-// built-in defaults, the preset, the file's top level, the chosen environment, then flags (CLI) or inputs (action). Every value remembers its origin, for
+// built-in defaults, the preset, the file's top level, the chosen environment, then flags (CLI) or inputs (action). A higher layer replaces a
+// lower one's value; a list that contains "..." keeps the lower layers' list in its place. Every value remembers its origin, for
 // `config print --show-origin`.
 import fs from 'node:fs';
 import { SETTINGS, CONFIG_KEYS, SECRET_KEYS, RENAMED, suggest } from './settings.js';
@@ -99,6 +100,46 @@ function chooseEnvironment(data, wanted, file) {
   return '';
 }
 
+/** Settings whose value is a list: a higher layer replaces the lower one's list, unless it contains INHERIT. */
+const LIST_KEYS = new Set(SETTINGS.filter((s) => s.type === 'list').map((s) => s.name));
+/** The list item that stands for the list of the layers below (the preset, the file's top level, or the default). */
+const INHERIT = '...';
+
+/**
+ * The items of a list value as every layer gives it: a JSON array (file, preset, CLI) or one item per line
+ * (action input). Blank lines and # comments are dropped, as in the accessor of src/cli.js. Not a list: null.
+ *
+ * @param {unknown} value
+ * @returns {string[] | null}
+ */
+function listItems(value) {
+  const items = Array.isArray(value) ? value : typeof value === 'string' ? value.split(/\r?\n/) : null;
+  if (!items || items.some((x) => typeof x !== 'string')) return null;
+  return items.map((s) => s.trim()).filter((s) => s !== '' && !s.startsWith('#'));
+}
+
+/**
+ * A list that contains INHERIT ("...") with that item replaced by the list of the layers below: what an earlier
+ * layer set, or else the setting's built-in default. Duplicates keep their first place. Without INHERIT: null
+ * (the list replaces the one below, as every other setting does).
+ *
+ * @param {string} key
+ * @param {unknown} value
+ * @param {Record<string, unknown>} values the layers merged so far
+ * @param {Record<string, string>} origins
+ * @returns {{ value: string[], origin: string } | null}
+ */
+function inheritList(key, value, values, origins) {
+  const items = listItems(value);
+  if (!items || !items.includes(INHERIT)) return null;
+  if (items.filter((s) => s === INHERIT).length > 1) throw new MddError('MDD-117', `${key}: "${INHERIT}" may appear only once`);
+  const below = key in values ? values[key] : (SETTINGS.find((s) => s.name === key)?.default ?? '');
+  const lower = listItems(below);
+  if (!lower) throw new MddError('MDD-117', `${key} must be a list of strings`);
+  const merged = items.flatMap((s) => (s === INHERIT ? lower : [s]));
+  return { value: [...new Set(merged)], origin: key in origins ? origins[key] : 'default' };
+}
+
 /**
  * Merges the layers, then expands the placeholders of the commands with the file's runtime. `flags` are the values given on the command line (or as action inputs), by setting name;
  * undefined means not given.
@@ -117,8 +158,9 @@ function resolveSettings({ file = '', env = '', flags = {} }) {
   const apply = (layer, origin) => {
     for (const [key, value] of Object.entries(layer)) {
       if (STRUCTURAL_KEYS.includes(key) || value === undefined) continue;
-      values[key] = value;
-      origins[key] = origin;
+      const inherited = LIST_KEYS.has(key) ? inheritList(key, value, values, origins) : null;
+      values[key] = inherited ? inherited.value : value;
+      origins[key] = inherited ? `${origin} + ${inherited.origin}` : origin;
     }
   };
   const preset = findPreset(data.preset, file);
@@ -170,4 +212,4 @@ function isObject(v) {
   return v !== null && typeof v === 'object' && !Array.isArray(v);
 }
 
-export { DEFAULT_CONFIG_FILE, STRUCTURAL_KEYS, readConfigFile, chooseEnvironment, resolveSettings, describeSettings, presetInfo };
+export { DEFAULT_CONFIG_FILE, STRUCTURAL_KEYS, INHERIT, listItems, readConfigFile, chooseEnvironment, resolveSettings, describeSettings, presetInfo };

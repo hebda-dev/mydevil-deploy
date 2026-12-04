@@ -93,3 +93,35 @@ test('schema/v1.json is generated from the registry and covers every config key'
   assert.equal(schema.properties.dry_run.type, 'boolean');
   assert.ok(!('ssh_private_key' in schema.properties));
 });
+
+test('resolveSettings: a list replaces the one below; "..." keeps it in place, on every layer', () => {
+  const laravel = ['.github/', 'vendor/', 'node_modules/', '.env'];
+  // Without "...": the file's list replaces the preset's (and vendor/ would be uploaded).
+  withFile({ preset: 'laravel@1', exclude: ['.npmrc'] }, (f) => {
+    const r = resolveSettings({ file: f });
+    assert.deepEqual(r.values.exclude, ['.npmrc']);
+    assert.equal(r.origins.exclude, 'file');
+  });
+  // File over preset, environment over file, flag (action input: one item per line) over environment.
+  withFile({ preset: 'laravel@1', exclude: ['...', '.npmrc'], environments: { prod: { exclude: ['.cache/', '...'], shared: ['...', 'public/uploads/'] } } }, (f) => {
+    let r = resolveSettings({ file: f, env: 'prod' });
+    assert.deepEqual(r.values.exclude, ['.cache/', ...laravel, '.npmrc']);
+    assert.equal(r.origins.exclude, 'env:prod + file + preset laravel@1');
+    assert.deepEqual(r.values.shared, ['storage/', '.env', 'public/uploads/']);
+    assert.equal(r.origins.shared, 'env:prod + preset laravel@1');
+    r = resolveSettings({ file: f, env: 'prod', flags: { exclude: '...\n# a comment\n\n.npmrc\nbuild/' } });
+    assert.deepEqual(r.values.exclude, ['.cache/', ...laravel, '.npmrc', 'build/'], 'duplicates keep their first place');
+    assert.equal(r.origins.exclude, 'flag + env:prod + file + preset laravel@1');
+    // A CLI option: an array.
+    assert.deepEqual(resolveSettings({ file: f, env: 'prod', flags: { exclude: ['x/'] } }).values.exclude, ['x/']);
+  });
+  // Nothing below: the built-in default; a list without a default: nothing.
+  let r = resolveSettings({ flags: { exclude: ['...', 'x/'], allow_files: ['...', 'public/robots.txt'] } });
+  assert.deepEqual(r.values.exclude, ['.github/', 'x/']);
+  assert.equal(r.origins.exclude, 'flag + default');
+  assert.deepEqual(r.values.allow_files, ['public/robots.txt']);
+  // "..." only once; a string is not a list to extend.
+  assert.throws(() => resolveSettings({ flags: { exclude: ['...', 'x/', '...'] } }), /MDD-117: exclude: "\.\.\." may appear only once/);
+  r = resolveSettings({ flags: { host: '...' } });
+  assert.equal(r.values.host, '...', 'only lists treat "..." specially');
+});

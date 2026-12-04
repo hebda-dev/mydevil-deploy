@@ -10,6 +10,18 @@ All notable changes to this project are documented here. The format follows
 [MDD-122](docs/errors.md#mdd-122) and names the new one. Patch releases change no
 contract. A published preset version (for example `laravel@1`) never changes, also before 1.0.
 
+## [Unreleased]
+
+### Added
+
+- **`"..."` in a list** (`exclude`, `shared`, `preserve`, `allow_files`) keeps the list of the layers below in its
+  place: `"exclude": ["...", ".npmrc"]` adds `.npmrc` to the preset's list instead of replacing it. Works in the
+  config file, its environments, workflow inputs (a line of its own) and on the command line (`--exclude ...`);
+  `config print --show-origin` names every layer the list comes from. A list without `"..."` still replaces the
+  one below.
+- **`check` and `doctor`** warn when a list replaces the preset's and leaves out some of its entries (for example
+  an own `exclude` without `vendor/` in a Laravel project).
+
 ## [0.1.1] - 2026-12-04
 
 The first version on npm. The code is the same as in `0.1.0`.

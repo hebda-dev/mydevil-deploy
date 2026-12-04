@@ -16,7 +16,7 @@
 | `rollback_on_failure` | nie      | `true`               | tylko `strategy: atomic`: `true` (domyślnie) albo `false` — rollback, gdy krok po podmianie się nie uda; zob. [Automatyczny rollback](rollback.md#automatyczny-rollback) |
 | `adopt`               | nie      | `false`              | zgoda na pierwszy atomowy deploy do katalogu, którego nie utworzyło narzędzie; kopia zostaje w `<target>.pre-mydevil-deploy` |
 | `delete`              | nie      | `false`              | tylko `strategy: sync`: usuń pliki nieobecne w źródle (`--delete-after`) |
-| `exclude`             | nie      | `.github/`           | wzorce rsync, po jednym w linii; zastępują domyślne. `.git` jest wykluczany **zawsze**; wzorce zaczynające się od `!`, `+` lub `-` (składnia reguł rsync) są odrzucane |
+| `exclude`             | nie      | `.github/`           | wzorce rsync, po jednym w linii; zastępują domyślne (albo listę presetu), chyba że jedna linia to `...`, która ją zachowuje. `.git` jest wykluczany **zawsze**; wzorce zaczynające się od `!`, `+` lub `-` (składnia reguł rsync) są odrzucane |
 | `allow_files`         | nie      |                      | pliki, które [strażnik uploadu](security.md#strażnik-uploadu) przepuszcza, po jednym wzorcu w linii (`*`, `**`), względem `source` |
 | `shared`              | nie      |                      | tylko `strategy: atomic`: ścieżki, do których każde wydanie ma symlink w `<target>.shared` (np. `storage/`, `.env`), po jednej w linii — patrz [Ścieżki wspólne](atomic.md#ścieżki-wspólne) |
 | `preserve`            | nie      |                      | tryb atomowy: ścieżki, których wersja z serwera zastępuje wersję z uploadu (np. `.env`), po jednej w linii; wykluczone ścieżki są przenoszone automatycznie |

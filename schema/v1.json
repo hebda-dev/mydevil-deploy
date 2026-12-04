@@ -65,7 +65,7 @@
       "items": {
         "type": "string"
       },
-      "description": "rsync --exclude patterns, one per line. Setting this replaces the default list. .git is always excluded; patterns starting with !, + or - (rsync rule syntax) are rejected. Default: .github/."
+      "description": "rsync --exclude patterns, one per line. Setting this replaces the default list (or the preset's); a line \"...\" keeps that list in its place. .git is always excluded; patterns starting with !, + or - (rsync rule syntax) are rejected. Default: .github/."
     },
     "allow_files": {
       "type": "array",
@@ -275,7 +275,7 @@
             "items": {
               "type": "string"
             },
-            "description": "rsync --exclude patterns, one per line. Setting this replaces the default list. .git is always excluded; patterns starting with !, + or - (rsync rule syntax) are rejected. Default: .github/."
+            "description": "rsync --exclude patterns, one per line. Setting this replaces the default list (or the preset's); a line \"...\" keeps that list in its place. .git is always excluded; patterns starting with !, + or - (rsync rule syntax) are rejected. Default: .github/."
           },
           "allow_files": {
             "type": "array",

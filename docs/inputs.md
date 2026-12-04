@@ -16,7 +16,7 @@
 | `rollback_on_failure` | no       | `true`               | `strategy: atomic` only: `true` (default) or `false` — roll back when a step after the swap fails; see [Automatic rollback](rollback.md#automatic-rollback) |
 | `adopt`               | no       | `false`              | allow the first atomic deployment into a directory not created by this tool; a copy is kept in `<target>.pre-mydevil-deploy` |
 | `delete`              | no       | `false`              | `strategy: sync` only: delete files missing from the source (`--delete-after`) |
-| `exclude`             | no       | `.github/`           | rsync patterns, one per line; replaces the default. `.git` is **always** excluded; patterns starting with `!`, `+` or `-` (rsync rule syntax) are rejected |
+| `exclude`             | no       | `.github/`           | rsync patterns, one per line; replaces the default (or the preset's list), unless one line is `...`, which keeps it. `.git` is **always** excluded; patterns starting with `!`, `+` or `-` (rsync rule syntax) are rejected |
 | `allow_files`         | no       |                      | files the [upload guard](security.md#upload-guard) lets through, one pattern per line (`*`, `**`), relative to `source` |
 | `shared`              | no       |                      | `strategy: atomic` only: paths every release links to in `<target>.shared` (e.g. `storage/`, `.env`), one per line — see [Shared paths](atomic.md#shared-paths) |
 | `preserve`            | no       |                      | atomic mode: paths whose server copy replaces the uploaded one (e.g. `.env`), one per line; excluded paths are carried over automatically |

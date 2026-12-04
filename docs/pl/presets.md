@@ -21,7 +21,9 @@ twoje:
   (`node@2`), którą wybierasz sam.
 - **Twoje ustawienia wygrywają.** Preset leży tuż nad wartościami wbudowanymi: plik, jego środowisko oraz
   opcje wiersza poleceń i parametry w workflow mają pierwszeństwo (zob. [Która wartość wygrywa](config.md#która-wartość-wygrywa)).
-  `config print --show-origin` oznacza jego wartości jako `preset node@1`.
+  `config print --show-origin` oznacza jego wartości jako `preset node@1`. Twoja lista zastępuje listę presetu;
+  żeby ją rozszerzyć, dodaj `"..."`, np. `"exclude": ["...", ".npmrc"]` (zob.
+  [Listy: zastąpić czy rozszerzyć](config.md#listy-zastąpić-czy-rozszerzyć)).
 - **Wersje runtime'ów.** Preset wybiera wersję Node.js, PHP albo Pythona dla swoich poleceń, przez
   [placeholdery](config.md#wersje-runtimeów-i-placeholdery). Własne `runtime` zmienia tę wersję, np.
   `"runtime": { "php": "8.3" }` przy `php@1`.

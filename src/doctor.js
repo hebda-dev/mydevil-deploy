@@ -17,6 +17,7 @@ import { releasesListScript, parseReleasesList } from './remote/atomic.js';
 import { binariesScript, sizeScript, freeSpaceScript } from './remote/doctor.js';
 import { deployKeysScript } from './remote/init.js';
 import { setTarget, lockOwner } from './deploy.js';
+import { INHERIT, listItems } from './config.js';
 
 /**
  * @typedef {'ok' | 'warning' | 'error'} Status
@@ -75,11 +76,37 @@ function offlineChecks({ load, where, cwd, today, lang }) {
     findings.push(newest.version > resolved.preset.version
       ? { status: 'warning', check: 'preset', message: t(lang, 'preset.newer', { id, newest: presetId(newest) }), fix: t(lang, 'preset.newer.fix', { id, newest: presetId(newest) }) }
       : { status: 'ok', check: 'preset', message: t(lang, 'preset.ok', { id }) });
+    findings.push(...presetListFindings(resolved, lang));
   }
 
   for (const [name, version] of Object.entries(resolved.runtime)) findings.push(runtimeFinding(name, version, today, lang));
   findings.push(...workflowFindings(cwd, lang));
   return { findings, resolved, cfg };
+}
+
+/**
+ * A warning for each list of the preset (exclude, shared…) that a higher layer replaced without "...", leaving
+ * out some of the preset's entries: easy to miss (an own exclude in a Laravel project uploads vendor/).
+ *
+ * @param {Resolved} resolved
+ * @param {Lang} lang
+ * @returns {Finding[]}
+ */
+function presetListFindings(resolved, lang) {
+  const preset = resolved.preset;
+  if (!preset) return [];
+  /** @type {Finding[]} */
+  const out = [];
+  for (const [name, value] of Object.entries(preset.settings)) {
+    const own = listItems(value);
+    if (!Array.isArray(value) || !own) continue;
+    const final = new Set(listItems(resolved.values[name]) ?? []);
+    const missing = own.filter((item) => !final.has(item));
+    if (missing.length === 0) continue;
+    const vars = { setting: name, origin: resolved.origins[name] ?? '', id: presetId(preset), missing: missing.join(', '), inherit: INHERIT };
+    out.push({ status: 'warning', check: 'preset', message: t(lang, 'preset.list.dropped', vars), fix: t(lang, 'preset.list.dropped.fix', vars) });
+  }
+  return out;
 }
 
 /**

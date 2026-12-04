@@ -20,7 +20,9 @@ A preset holds the settings for a common kind of site, so the config file only a
   (`node@2`), which you pick yourself.
 - **Your settings win.** The preset sits right above the built-in defaults: the file, its environment, and
   command-line options or workflow inputs all override it (see [Which value wins](config.md#which-value-wins)).
-  `config print --show-origin` marks its values as `preset node@1`.
+  `config print --show-origin` marks its values as `preset node@1`. A list of yours replaces the preset's list;
+  to add to it instead, include `"..."`, e.g. `"exclude": ["...", ".npmrc"]` (see
+  [Lists: replace or extend](config.md#lists-replace-or-extend)).
 - **Runtime versions.** A preset picks the Node.js, PHP or Python version its commands use, through
   [placeholders](config.md#runtime-versions-and-placeholders). Your own `runtime` overrides that version, e.g.
   `"runtime": { "php": "8.3" }` with `php@1`.

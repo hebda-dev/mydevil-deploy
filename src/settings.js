@@ -255,12 +255,12 @@ const SETTINGS = Object.freeze([
       required: false,
       default: '',
       description:
-        'rsync --exclude patterns, one per line. Setting this replaces the default list. .git is always excluded; patterns starting with !, + or - (rsync rule syntax) are rejected. Default: .github/.',
+        'rsync --exclude patterns, one per line. Setting this replaces the default list (or the preset\'s); a line "..." keeps that list in its place. .git is always excluded; patterns starting with !, + or - (rsync rule syntax) are rejected. Default: .github/.',
     },
-    cli: { arg: '<pattern>', help: ['rsync --exclude pattern; repeatable. Replaces the default ({defaultExcludes});', '.git is always excluded'] },
+    cli: { arg: '<pattern>', help: ['rsync --exclude pattern; repeatable. Replaces the default ({defaultExcludes})', 'or the preset\'s list; "..." keeps that list. .git is always excluded'] },
     summary: {
-      en: 'rsync patterns, one per line; replaces the default. `.git` is **always** excluded; patterns starting with `!`, `+` or `-` (rsync rule syntax) are rejected',
-      pl: 'wzorce rsync, po jednym w linii; zastępują domyślne. `.git` jest wykluczany **zawsze**; wzorce zaczynające się od `!`, `+` lub `-` (składnia reguł rsync) są odrzucane',
+      en: 'rsync patterns, one per line; replaces the default (or the preset\'s list), unless one line is `...`, which keeps it. `.git` is **always** excluded; patterns starting with `!`, `+` or `-` (rsync rule syntax) are rejected',
+      pl: 'wzorce rsync, po jednym w linii; zastępują domyślne (albo listę presetu), chyba że jedna linia to `...`, która ją zachowuje. `.git` jest wykluczany **zawsze**; wzorce zaczynające się od `!`, `+` lub `-` (składnia reguł rsync) są odrzucane',
     },
   },
   {

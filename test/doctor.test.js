@@ -11,6 +11,7 @@ import { MESSAGES, chooseLang, t } from '../src/messages.js';
 import { runtimeFinding, workflowFindings, formatFindings, countFindings, offlineChecks, EOL_WARNING_DAYS } from '../src/doctor.js';
 import { facts, runtimeBinaries } from '../src/runtime.js';
 import { MddError } from '../src/errors.js';
+import { resolveSettings } from '../src/config.js';
 
 test('messages: every text in English and Polish, with the same {names}', () => {
   const names = (s) => [...s.matchAll(/\{(\w+)\}/g)].map((m) => m[1]).sort();
@@ -229,3 +230,26 @@ test('remoteChecks: deploy keys made by init, by their expiry date', async () =>
   assert.match(f[1].fix, /Run mydevil-deploy init again for a new key/);
 });
 
+
+test('offlineChecks: a list that leaves out entries of the preset is a warning; with "..." it is not', () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'doctor-list-'));
+  try {
+    const file = path.join(dir, 'mydevil-deploy.json');
+    const run = (data, lang = 'en') => {
+      fs.writeFileSync(file, JSON.stringify({ preset: 'laravel@1', ...data }));
+      return offlineChecks({ load: () => ({ resolved: resolveSettings({ file }), cfg: null }), where: 'f', cwd: dir, today: new Date('2026-12-04'), lang })
+        .findings.filter((x) => x.check === 'preset' && x.status === 'warning');
+    };
+    let w = run({ exclude: ['.npmrc'], shared: ['storage/'] });
+    assert.equal(w.length, 2);
+    assert.equal(w[0].message, 'exclude (file) replaces the list of preset laravel@1 and leaves out: .github/, vendor/, node_modules/, .env');
+    assert.match(w[0].fix, /put "\.\.\." in exclude, e\.g\. \["\.\.\.", "\.npmrc"\]/);
+    assert.equal(w[1].message, 'shared (file) replaces the list of preset laravel@1 and leaves out: .env');
+    assert.match(run({ exclude: ['.npmrc'] }, 'pl')[0].message, /^exclude \(file\) zastępuje listę presetu laravel@1 i pomija: \.github\//);
+    assert.deepEqual(run({ exclude: ['...', '.npmrc'], shared: ['...'] }), []);
+    assert.deepEqual(run({ exclude: ['vendor/', '.github/', 'node_modules/', '.env', '.npmrc'] }), [], 'every entry repeated: fine');
+    assert.deepEqual(run({}), []);
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+});

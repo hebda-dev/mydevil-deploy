@@ -17,6 +17,14 @@ const MESSAGES = Object.freeze({
     en: 'Read what changed on the Presets page, then set "preset": "{newest}" when ready; {id} keeps working.',
     pl: 'Przeczytaj, co się zmieniło, na stronie Presety, a potem ustaw "preset": "{newest}"; {id} dalej działa.',
   },
+  'preset.list.dropped': {
+    en: '{setting} ({origin}) replaces the list of preset {id} and leaves out: {missing}',
+    pl: '{setting} ({origin}) zastępuje listę presetu {id} i pomija: {missing}',
+  },
+  'preset.list.dropped.fix': {
+    en: 'To keep the preset\'s list and add your own entries, put "{inherit}" in {setting}, e.g. ["{inherit}", ".npmrc"]. If leaving them out is intended, ignore this warning.',
+    pl: 'Żeby zachować listę presetu i dopisać własne wpisy, dodaj "{inherit}" do {setting}, np. ["{inherit}", ".npmrc"]. Jeśli pominięcie jest celowe, zignoruj to ostrzeżenie.',
+  },
   'runtime.ok': { en: '{name} {version} is on MyDevil, supported until {eol}', pl: '{name} {version} jest na MyDevil, wspierany do {eol}' },
   'runtime.newer': { en: '{name} {version} is on MyDevil, supported until {eol}; {newest} is supported longer', pl: '{name} {version} jest na MyDevil, wspierany do {eol}; {newest} jest wspierany dłużej' },
   'runtime.soon': { en: '{name} {version} reaches its end of life on {eol} (in {days} days)', pl: '{name} {version} kończy wsparcie {eol} (za {days} dni)' },

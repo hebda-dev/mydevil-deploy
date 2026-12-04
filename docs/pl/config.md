@@ -95,6 +95,26 @@ port          22                              default
 …
 ```
 
+### Listy: zastąpić czy rozszerzyć
+
+Lista (`exclude`, `shared`, `preserve`, `allow_files`) ustawiona w silniejszej warstwie **zastępuje** w całości
+listę z warstwy niżej, tak jak każde inne ustawienie. Żeby zachować listę z niższej warstwy i coś do niej
+dopisać, wstaw do swojej listy `"..."`: w tym miejscu pojawi się lista słabszych warstw (albo wartość domyślna).
+Z presetem `laravel@1`:
+
+```json
+{
+  "preset": "laravel@1",
+  "exclude": ["...", ".npmrc"]
+}
+```
+
+daje `.github/`, `vendor/`, `node_modules/`, `.env`, `.npmrc`. Bez `"..."` wykluczony byłby tylko `.npmrc`,
+a `vendor/` trafiłby na serwer. `"..."` działa w każdej warstwie: w środowisku oznacza listę z poziomu głównego,
+w parametrze workflow to osobna linia, w wierszu poleceń `--exclude ...`. `--show-origin` wymienia wszystkie
+warstwy, z których pochodzi lista (`file + preset laravel@1`), a [`check`](doctor.md) ostrzega, gdy lista
+pomija wpisy presetu.
+
 Bez `--show-origin` wypisuje połączone ustawienia jako JSON. `config validate` sprawdza wszystko, co da się
 sprawdzić bez połączenia (przy problemie kończy się kodem 1 i [kodem błędu](errors.md)). Oba przyjmują `--json`.
 
