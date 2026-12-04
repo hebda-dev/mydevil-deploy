@@ -8,7 +8,7 @@
 #   deploy-production:
 #     extends: .mydevil-deploy
 #     variables:
-#       MYDEVIL_DEPLOY_VERSION: "0.1.0"
+#       MYDEVIL_DEPLOY_VERSION: "0.1.1"
 #       MYDEVIL_ENV: production
 #     environment:
 #       name: production
@@ -29,7 +29,7 @@
   before_script:
     - apk add --no-cache rsync openssh-client
   script:
-    - test -n "$MYDEVIL_DEPLOY_VERSION" || { echo "Set MYDEVIL_DEPLOY_VERSION (an exact npm version, e.g. 0.1.0)" >&2; exit 1; }
+    - test -n "$MYDEVIL_DEPLOY_VERSION" || { echo "Set MYDEVIL_DEPLOY_VERSION (an exact npm version, e.g. 0.1.1)" >&2; exit 1; }
     - test -n "$MYDEVIL_ENV" || { echo "Set MYDEVIL_ENV (an environment of $MYDEVIL_CONFIG)" >&2; exit 1; }
     - test -f "$MYDEVIL_SSH_KEY_FILE" || { echo "Add the deploy key as a File variable MYDEVIL_SSH_KEY_FILE (protected)" >&2; exit 1; }
     - MYDEVIL_SSH_KEY="$(cat "$MYDEVIL_SSH_KEY_FILE")" npx --yes "mydevil-deploy@$MYDEVIL_DEPLOY_VERSION" --config "$MYDEVIL_CONFIG" --env "$MYDEVIL_ENV"

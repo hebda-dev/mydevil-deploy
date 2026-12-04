@@ -72,7 +72,7 @@ The quickest start, in your project's directory: `init` asks only what it cannot
 your own SSH access and shows every change before making it.
 
 ```bash
-npx --yes mydevil-deploy@0.1.0 init
+npx --yes mydevil-deploy@0.1.1 init
 ```
 
 ### GitHub Actions
@@ -143,7 +143,7 @@ The files and how to set them up by hand: [CI platforms](docs/ci.md).
 ### From your machine
 
 ```bash
-npx --yes mydevil-deploy@0.1.0 --env production
+npx --yes mydevil-deploy@0.1.1 --env production
 ```
 
 The command-line tool reads `mydevil-deploy.json` and connects with your own SSH setup (agent, `~/.ssh/config`):

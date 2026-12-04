@@ -82,7 +82,7 @@ Przed wydaniem sprawdź zmiany od poprzedniego według tej listy (pierwszy raz u
    [trusted publishing](https://docs.npmjs.com/trusted-publishers): token OIDC zamiast zapisanego tokenu npm
    i automatyczne poświadczenie pochodzenia (provenance). W ustawieniach pakietu na npmjs.com jedynym zaufanym
    wydawcą jest to repozytorium, `publish.yml` i środowisko `npm`, a tokeny są zablokowane.
-   Jedynym wyjątkiem jest pierwsza wersja (`0.1.0`): npm nie pozwala wskazać zaufanego wydawcy dla pakietu, który
+   Jedynym wyjątkiem jest pierwsza wersja w npm (`0.1.1`): npm nie pozwala wskazać zaufanego wydawcy dla pakietu, który
    jeszcze nie istnieje, więc opublikował ją ten sam workflow z tokenem granularnym npm ważnym jeden dzień (sekret
    `NPM_TOKEN` środowiska `npm`) i z `--provenance`. Sekret i token zostały zaraz potem usunięte, a zaufany wydawca
    skonfigurowany.

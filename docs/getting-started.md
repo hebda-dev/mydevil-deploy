@@ -11,7 +11,7 @@ You need a MyDevil.net account with SSH access. Don't have one yet? [Create an a
    [`glab`](https://gitlab.com/gitlab-org/cli) logged in, it can store the deploy key as a CI secret for you):
 
    ```bash
-   npx --yes mydevil-deploy@0.1.0 init
+   npx --yes mydevil-deploy@0.1.1 init
    ```
 
    It detects the project, asks for your account, environments and websites, reads the server (only reads),

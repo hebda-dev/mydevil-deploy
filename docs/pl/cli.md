@@ -8,13 +8,13 @@ według tych samych zasad, a kroki wykonują się w tej samej kolejności, opisa
 Uruchamiaj je przez `npx`, z przypiętą dokładną wersją:
 
 ```bash
-npx --yes mydevil-deploy@0.1.0 --help
+npx --yes mydevil-deploy@0.1.1 --help
 ```
 
 Pakiet nie ma zależności, więc `npx` pobiera wyłącznie kod tego projektu. Publikuje go w npm workflow
 `publish` z tego repozytorium, gdy na GitHubie zostanie opublikowane wydanie, przez
 [trusted publishing](https://docs.npmjs.com/trusted-publishers): nie istnieje żaden zapisany token npm, który
-dałoby się ukraść (tylko pierwsza wersja, `0.1.0`, użyła tokenu ważnego jeden dzień, bo npm nie pozwala wskazać
+dałoby się ukraść (tylko pierwsza wersja w npm, `0.1.1`, użyła tokenu ważnego jeden dzień, bo npm nie pozwala wskazać
 zaufanego wydawcy dla pakietu, który jeszcze nie istnieje), a strona pakietu na npmjs.com pokazuje dla każdej wersji poświadczenie pochodzenia (provenance)
 z commitem i uruchomieniem workflow, które ją zbudowały. Opublikowanej wersji nie da się zmienić, więc
 przypięta wersja zawsze uruchamia ten sam kod. Jeśli wolisz przypiąć konkretny commit, uruchom CLI prosto z GitHuba:
@@ -37,7 +37,7 @@ Najszybciej zacząć od [`init`](#konfiguracja-projektu-przez-init): wykrywa pro
 plik konfiguracyjny oraz workflow CI. Wszystko można też podać jako opcje. Najpierw podgląd, potem deploy:
 
 ```bash
-npx --yes mydevil-deploy@0.1.0 \
+npx --yes mydevil-deploy@0.1.1 \
   --host s1.mydevil.net --username login \
   --source dist --target domains/example.com/public_html --delete --dry-run
 ```
@@ -98,7 +98,7 @@ zmienić przed 1.0.
 ## Konfiguracja projektu przez `init`
 
 ```bash
-npx --yes mydevil-deploy@0.1.0 init
+npx --yes mydevil-deploy@0.1.1 init
 ```
 
 `init` najpierw przygląda się projektowi i pyta tylko o to, czego nie da się ustalić:
@@ -136,7 +136,7 @@ Bez terminala (skrypty, agenci AI, CI) albo z `--yes` `init` o nic nie pyta i bi
 którejś to błąd z listą potrzebnych flag ([MDD-603](errors.md#mdd-603)), nigdy pytanie, które czeka:
 
 ```bash
-npx --yes mydevil-deploy@0.1.0 init --yes --preset laravel --host s1.mydevil.net --username login \
+npx --yes mydevil-deploy@0.1.1 init --yes --preset laravel --host s1.mydevil.net --username login \
   --env production,staging --domain example.com,staging.example.com --ci github
 ```
 
@@ -165,7 +165,7 @@ i usuwa ją na końcu, po błędzie i po anulowaniu. Jeśli deploy został tward
 zatrzyma się z `MDD-406`. Usuń blokadę z tymi samymi ustawieniami połączenia i katalogiem docelowym:
 
 ```bash
-npx --yes mydevil-deploy@0.1.0 unlock --force
+npx --yes mydevil-deploy@0.1.1 unlock --force
 ```
 
 Polecenie pokazuje, kto i od kiedy trzymał blokadę. `--force` jest wymagane, bo usuwa też blokadę deployu, który
@@ -178,7 +178,7 @@ Z własnego komputera łatwo wdrożyć pliki, które nigdy nie trafiły do commi
 zamiast tego dokładnie ostatni commit:
 
 ```bash
-npx --yes mydevil-deploy@0.1.0 --source-git
+npx --yes mydevil-deploy@0.1.1 --source-git
 ```
 
 - `git archive HEAD` zapisuje pliki commita w prywatnym katalogu tymczasowym, który jest wysyłany, a potem usuwany
@@ -198,8 +198,8 @@ a `rollback` przywraca jedno z nich (domyślnie najnowsze starsze od działając
 ustawienia co deploy:
 
 ```bash
-npx --yes mydevil-deploy@0.1.0 releases
-npx --yes mydevil-deploy@0.1.0 rollback
+npx --yes mydevil-deploy@0.1.1 releases
+npx --yes mydevil-deploy@0.1.1 rollback
 ```
 
 Co dzieje się po podmianie i jak wygląda workflow dla GitHub Actions, opisuje strona [Rollback](rollback.md).
@@ -229,7 +229,7 @@ Ustawienia powtarzane przy każdym deployu można trzymać w pliku JSON, utworzo
 ```
 
 ```bash
-npx --yes mydevil-deploy@0.1.0 --dry-run
+npx --yes mydevil-deploy@0.1.1 --dry-run
 ```
 
 `mydevil-deploy.json` z bieżącego katalogu jest czytany bez `--config` (log o tym mówi); `--config <plik>`
@@ -274,7 +274,7 @@ deploy:
   image: node:24
   script:
     - apt-get update && apt-get install -y --no-install-recommends rsync openssh-client
-    - npx --yes mydevil-deploy@0.1.0 -c mydevil-deploy.json
+    - npx --yes mydevil-deploy@0.1.1 -c mydevil-deploy.json
   # MYDEVIL_SSH_KEY i MYDEVIL_KNOWN_HOSTS: Settings → CI/CD → Variables (protected, masked)
 ```
 

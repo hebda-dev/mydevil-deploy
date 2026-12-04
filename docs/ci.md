@@ -21,7 +21,7 @@ your server, and run [`doctor`](doctor.md) once before the first deployment.
 One workflow per environment. When the project has a build script (e.g. Vite), a `build` job installs and builds
 without any secret and hands the result to the `deploy` job as an artifact; the `deploy` job runs only this action,
 with the key as a secret of the GitHub environment. The action is pinned to the commit of the release `init` came
-from: `hebda-dev/mydevil-deploy@<sha> # v0.1.0`.
+from: `hebda-dev/mydevil-deploy@<sha> # v0.1.1`.
 
 Put the key into the environment, not the repository (Settings → Environments → `production` → Add secret), and
 limit the environment to the default branch, so a pull request can never deploy.
@@ -38,7 +38,7 @@ include:
 deploy-production:
   extends: .mydevil-deploy
   variables:
-    MYDEVIL_DEPLOY_VERSION: "0.1.0"
+    MYDEVIL_DEPLOY_VERSION: "0.1.1"
     MYDEVIL_ENV: production
   environment:
     name: production

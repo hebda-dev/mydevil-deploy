@@ -10,7 +10,19 @@ All notable changes to this project are documented here. The format follows
 [MDD-122](docs/errors.md#mdd-122) and names the new one. Patch releases change no
 contract. A published preset version (for example `laravel@1`) never changes, also before 1.0.
 
+## [0.1.1] - 2026-12-04
+
+The first version on npm. The code is the same as in `0.1.0`.
+
+### Fixed
+
+- **Publishing to npm:** `0.1.0` was released on GitHub and the GitHub Marketplace, but npm refused it: a new
+  package published with a provenance statement must be published as public. `package.json` now sets
+  `publishConfig.access` to `public`.
+
 ## [0.1.0] - 2026-12-04
+
+Released on GitHub and the GitHub Marketplace only; not on npm (see `0.1.1`).
 
 The first public release: a GitHub Action and a command-line tool (`npx mydevil-deploy`) that deploy to
 MyDevil.net over SSH with rsync. Unofficial; not affiliated with MyDevil.net.
@@ -55,4 +67,5 @@ MyDevil.net over SSH with rsync. Unofficial; not affiliated with MyDevil.net.
   to the GitHub Actions log.
 - `.git` and the config file are never uploaded; no runtime npm dependencies.
 
+[0.1.1]: https://github.com/hebda-dev/mydevil-deploy/releases/tag/v0.1.1
 [0.1.0]: https://github.com/hebda-dev/mydevil-deploy/releases/tag/v0.1.0

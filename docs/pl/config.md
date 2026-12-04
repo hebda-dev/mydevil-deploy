@@ -21,7 +21,7 @@ tworzy; czyta go też [akcja](#w-github-actions). Kluczami są [nazwy parametró
 ```
 
 ```bash
-npx --yes mydevil-deploy@0.1.0 --env staging --dry-run
+npx --yes mydevil-deploy@0.1.1 --env staging --dry-run
 ```
 
 ## Co może się w nim znaleźć
@@ -83,7 +83,7 @@ Od najsilniejszej do najsłabszej:
 `config print --show-origin` pokazuje wynik i źródło każdej wartości:
 
 ```bash
-npx --yes mydevil-deploy@0.1.0 config print --env staging --show-origin
+npx --yes mydevil-deploy@0.1.1 config print --env staging --show-origin
 ```
 
 ```text

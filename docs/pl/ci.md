@@ -21,7 +21,7 @@ tylko z twoim serwerem, i przed pierwszym deployem uruchom raz [`doctor`](doctor
 Jeden workflow na środowisko. Gdy projekt ma skrypt budowania (np. Vite), job `build` instaluje i buduje bez
 żadnego sekretu i przekazuje wynik jobowi `deploy` jako artefakt; job `deploy` uruchamia tylko tę akcję, z kluczem
 jako sekretem środowiska GitHub. Akcja jest przypięta do commita wydania, z którego pochodzi `init`:
-`hebda-dev/mydevil-deploy@<sha> # v0.1.0`.
+`hebda-dev/mydevil-deploy@<sha> # v0.1.1`.
 
 Dodaj klucz do środowiska, a nie do repozytorium (Settings → Environments → `production` → Add secret), i ogranicz
 środowisko do domyślnej gałęzi, żeby pull request nigdy nie mógł wdrożyć.
@@ -38,7 +38,7 @@ include:
 deploy-production:
   extends: .mydevil-deploy
   variables:
-    MYDEVIL_DEPLOY_VERSION: "0.1.0"
+    MYDEVIL_DEPLOY_VERSION: "0.1.1"
     MYDEVIL_ENV: production
   environment:
     name: production

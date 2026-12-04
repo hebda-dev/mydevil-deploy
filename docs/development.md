@@ -83,7 +83,7 @@ Before a release, check the changes since the last one against this list (the M4
    [trusted publishing](https://docs.npmjs.com/trusted-publishers): an OIDC token instead of a stored npm
    token, and an automatic provenance statement. The package settings on npmjs.com name this repository,
    `publish.yml` and the `npm` environment as the only trusted publisher, and disallow tokens.
-   The first version (`0.1.0`) is the one exception: npm cannot name a trusted publisher for a package that does
+   The first version on npm (`0.1.1`) is the one exception: npm cannot name a trusted publisher for a package that does
    not exist yet, so it was published from the same workflow with a granular npm token valid for one day (the
    `NPM_TOKEN` secret of the `npm` environment) and `--provenance`. The secret and the token were deleted right
    after, and the trusted publisher was set up.
