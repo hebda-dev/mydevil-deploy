@@ -8,7 +8,7 @@ same rules, and the steps run in the same order, as described in [Inputs](inputs
 Run it with `npx`, pinned to an exact version:
 
 ```bash
-npx --yes mydevil-deploy@0.1.1 --help
+npx --yes mydevil-deploy@0.1.2 --help
 ```
 
 The package has no dependencies, so `npx` downloads only this project's code. It is published to npm by
@@ -37,7 +37,7 @@ The quickest start is [`init`](#setting-up-a-project-with-init): it detects the 
 writes a config file and a CI workflow. You can also pass everything as options. Preview first, then deploy:
 
 ```bash
-npx --yes mydevil-deploy@0.1.1 \
+npx --yes mydevil-deploy@0.1.2 \
   --host s1.mydevil.net --username login \
   --source dist --target domains/example.com/public_html --delete --dry-run
 ```
@@ -97,7 +97,7 @@ so a workflow can save stdout without the key ever ending up in that file. The f
 ## Setting up a project with `init`
 
 ```bash
-npx --yes mydevil-deploy@0.1.1 init
+npx --yes mydevil-deploy@0.1.2 init
 ```
 
 `init` looks at the project first and asks only for what it cannot find out:
@@ -141,7 +141,7 @@ flags. A missing one is an error that lists the flags it needs ([MDD-603](errors
 that waits:
 
 ```bash
-npx --yes mydevil-deploy@0.1.1 init --yes --preset laravel --host s1.mydevil.net --username login \
+npx --yes mydevil-deploy@0.1.2 init --yes --preset laravel --host s1.mydevil.net --username login \
   --env production,staging --domain example.com,staging.example.com --ci github
 ```
 
@@ -171,7 +171,7 @@ and removes it at the end, after a failure and on cancellation. If a deployment 
 lock behind, the next one stops with `MDD-406`. Remove the lock with the same connection settings and target:
 
 ```bash
-npx --yes mydevil-deploy@0.1.1 unlock --force
+npx --yes mydevil-deploy@0.1.2 unlock --force
 ```
 
 It prints who held the lock and since when. `--force` is required, because it also removes the lock of a
@@ -184,7 +184,7 @@ build left over from another branch. `--source-git` (`source_git: true` in the a
 uploads exactly the last commit instead:
 
 ```bash
-npx --yes mydevil-deploy@0.1.1 --source-git
+npx --yes mydevil-deploy@0.1.2 --source-git
 ```
 
 - `git archive HEAD` writes the commit's files into a private temporary directory, which is uploaded and then
@@ -204,8 +204,8 @@ picks another). `rollback` asks before it changes anything; pass `--yes` where n
 take the same settings as a deployment:
 
 ```bash
-npx --yes mydevil-deploy@0.1.1 releases
-npx --yes mydevil-deploy@0.1.1 rollback
+npx --yes mydevil-deploy@0.1.2 releases
+npx --yes mydevil-deploy@0.1.2 rollback
 ```
 
 See [Rollback](rollback.md) for what runs after the swap and the workflow for GitHub Actions.
@@ -235,7 +235,7 @@ Settings you repeat on every deploy can live in a JSON file, created by `init` o
 ```
 
 ```bash
-npx --yes mydevil-deploy@0.1.1 --dry-run
+npx --yes mydevil-deploy@0.1.2 --dry-run
 ```
 
 `mydevil-deploy.json` in the current directory is read without `--config` (the log says so); `--config <file>`
@@ -280,7 +280,7 @@ deploy:
   image: node:24
   script:
     - apt-get update && apt-get install -y --no-install-recommends rsync openssh-client
-    - npx --yes mydevil-deploy@0.1.1 -c mydevil-deploy.json
+    - npx --yes mydevil-deploy@0.1.2 -c mydevil-deploy.json
   # MYDEVIL_SSH_KEY and MYDEVIL_KNOWN_HOSTS: Settings → CI/CD → Variables (protected, masked)
 ```
 

@@ -33,7 +33,7 @@ reverted here either.
 The commands take the same settings as a deployment, e.g. from the config file:
 
 ```bash
-npx --yes mydevil-deploy@0.1.1 releases
+npx --yes mydevil-deploy@0.1.2 releases
 ```
 
 ```text
@@ -44,7 +44,7 @@ npx --yes mydevil-deploy@0.1.1 releases
 ```
 
 ```bash
-npx --yes mydevil-deploy@0.1.1 rollback
+npx --yes mydevil-deploy@0.1.2 rollback
 ```
 
 Without `--to`, the target is the newest kept release that is older than the live one and not marked failed. The command shows what it

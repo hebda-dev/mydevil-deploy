@@ -11,7 +11,7 @@ Potrzebujesz konta na MyDevil.net z dostępem SSH. Nie masz jeszcze konta? [Zał
    [`glab`](https://gitlab.com/gitlab-org/cli) może sam zapisać klucz wdrożeniowy jako sekret CI):
 
    ```bash
-   npx --yes mydevil-deploy@0.1.1 init
+   npx --yes mydevil-deploy@0.1.2 init
    ```
 
    Wykrywa projekt, pyta o konto, środowiska i strony, odczytuje serwer (tylko odczytuje) i pokazuje, co zrobi.

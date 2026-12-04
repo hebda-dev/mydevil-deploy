@@ -73,7 +73,7 @@ Najszybszy start, w katalogu projektu: `init` pyta tylko o to, czego nie da się
 twój własny dostęp SSH i pokazuje każdą zmianę, zanim ją wprowadzi.
 
 ```bash
-npx --yes mydevil-deploy@0.1.1 init --lang pl
+npx --yes mydevil-deploy@0.1.2 init --lang pl
 ```
 
 ### GitHub Actions
@@ -144,7 +144,7 @@ Pliki i ręczna konfiguracja: [Platformy CI](docs/pl/ci.md).
 ### Z własnego komputera
 
 ```bash
-npx --yes mydevil-deploy@0.1.1 --env production
+npx --yes mydevil-deploy@0.1.2 --env production
 ```
 
 Narzędzie wiersza poleceń czyta `mydevil-deploy.json` i łączy się przez twoją własną konfigurację SSH (agent,

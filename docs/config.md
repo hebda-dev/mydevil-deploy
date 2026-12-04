@@ -21,7 +21,7 @@ One file, `mydevil-deploy.json`, holds the settings of a project. The CLI reads 
 ```
 
 ```bash
-npx --yes mydevil-deploy@0.1.1 --env staging --dry-run
+npx --yes mydevil-deploy@0.1.2 --env staging --dry-run
 ```
 
 ## What may be in it
@@ -83,7 +83,7 @@ From strongest to weakest:
 `config print --show-origin` shows the result and where each value comes from:
 
 ```bash
-npx --yes mydevil-deploy@0.1.1 config print --env staging --show-origin
+npx --yes mydevil-deploy@0.1.2 config print --env staging --show-origin
 ```
 
 ```text

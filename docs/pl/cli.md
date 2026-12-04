@@ -8,7 +8,7 @@ według tych samych zasad, a kroki wykonują się w tej samej kolejności, opisa
 Uruchamiaj je przez `npx`, z przypiętą dokładną wersją:
 
 ```bash
-npx --yes mydevil-deploy@0.1.1 --help
+npx --yes mydevil-deploy@0.1.2 --help
 ```
 
 Pakiet nie ma zależności, więc `npx` pobiera wyłącznie kod tego projektu. Publikuje go w npm workflow
@@ -37,7 +37,7 @@ Najszybciej zacząć od [`init`](#konfiguracja-projektu-przez-init): wykrywa pro
 plik konfiguracyjny oraz workflow CI. Wszystko można też podać jako opcje. Najpierw podgląd, potem deploy:
 
 ```bash
-npx --yes mydevil-deploy@0.1.1 \
+npx --yes mydevil-deploy@0.1.2 \
   --host s1.mydevil.net --username login \
   --source dist --target domains/example.com/public_html --delete --dry-run
 ```
@@ -98,7 +98,7 @@ zmienić przed 1.0.
 ## Konfiguracja projektu przez `init`
 
 ```bash
-npx --yes mydevil-deploy@0.1.1 init
+npx --yes mydevil-deploy@0.1.2 init
 ```
 
 `init` najpierw przygląda się projektowi i pyta tylko o to, czego nie da się ustalić:
@@ -140,7 +140,7 @@ Bez terminala (skrypty, agenci AI, CI) albo z `--yes` `init` o nic nie pyta i bi
 którejś to błąd z listą potrzebnych flag ([MDD-603](errors.md#mdd-603)), nigdy pytanie, które czeka:
 
 ```bash
-npx --yes mydevil-deploy@0.1.1 init --yes --preset laravel --host s1.mydevil.net --username login \
+npx --yes mydevil-deploy@0.1.2 init --yes --preset laravel --host s1.mydevil.net --username login \
   --env production,staging --domain example.com,staging.example.com --ci github
 ```
 
@@ -170,7 +170,7 @@ i usuwa ją na końcu, po błędzie i po anulowaniu. Jeśli deploy został tward
 zatrzyma się z `MDD-406`. Usuń blokadę z tymi samymi ustawieniami połączenia i katalogiem docelowym:
 
 ```bash
-npx --yes mydevil-deploy@0.1.1 unlock --force
+npx --yes mydevil-deploy@0.1.2 unlock --force
 ```
 
 Polecenie pokazuje, kto i od kiedy trzymał blokadę. `--force` jest wymagane, bo usuwa też blokadę deployu, który
@@ -183,7 +183,7 @@ Z własnego komputera łatwo wdrożyć pliki, które nigdy nie trafiły do commi
 zamiast tego dokładnie ostatni commit:
 
 ```bash
-npx --yes mydevil-deploy@0.1.1 --source-git
+npx --yes mydevil-deploy@0.1.2 --source-git
 ```
 
 - `git archive HEAD` zapisuje pliki commita w prywatnym katalogu tymczasowym, który jest wysyłany, a potem usuwany
@@ -203,8 +203,8 @@ a `rollback` przywraca jedno z nich (domyślnie najnowsze starsze od działając
 ustawienia co deploy:
 
 ```bash
-npx --yes mydevil-deploy@0.1.1 releases
-npx --yes mydevil-deploy@0.1.1 rollback
+npx --yes mydevil-deploy@0.1.2 releases
+npx --yes mydevil-deploy@0.1.2 rollback
 ```
 
 Co dzieje się po podmianie i jak wygląda workflow dla GitHub Actions, opisuje strona [Rollback](rollback.md).
@@ -234,7 +234,7 @@ Ustawienia powtarzane przy każdym deployu można trzymać w pliku JSON, utworzo
 ```
 
 ```bash
-npx --yes mydevil-deploy@0.1.1 --dry-run
+npx --yes mydevil-deploy@0.1.2 --dry-run
 ```
 
 `mydevil-deploy.json` z bieżącego katalogu jest czytany bez `--config` (log o tym mówi); `--config <plik>`
@@ -279,7 +279,7 @@ deploy:
   image: node:24
   script:
     - apt-get update && apt-get install -y --no-install-recommends rsync openssh-client
-    - npx --yes mydevil-deploy@0.1.1 -c mydevil-deploy.json
+    - npx --yes mydevil-deploy@0.1.2 -c mydevil-deploy.json
   # MYDEVIL_SSH_KEY i MYDEVIL_KNOWN_HOSTS: Settings → CI/CD → Variables (protected, masked)
 ```
 

@@ -10,7 +10,7 @@ All notable changes to this project are documented here. The format follows
 [MDD-122](docs/errors.md#mdd-122) and names the new one. Patch releases change no
 contract. A published preset version (for example `laravel@1`) never changes, also before 1.0.
 
-## [Unreleased]
+## [0.1.2] - 2026-12-04
 
 ### Added
 
@@ -31,6 +31,8 @@ contract. A published preset version (for example `laravel@1`) never changes, al
 
 - `prepare_command`, `migrate_command` and `after_activate_command` run with `NO_COLOR=1`, so tools that follow
   no-color.org (artisan, Composer) leave colour codes out of the CI log.
+- The `publish` workflow no longer reads an npm token: npm releases come only through trusted publishing, and the
+  package settings on npmjs.com disallow tokens.
 
 ## [0.1.1] - 2026-12-04
 
@@ -89,5 +91,6 @@ MyDevil.net over SSH with rsync. Unofficial; not affiliated with MyDevil.net.
   to the GitHub Actions log.
 - `.git` and the config file are never uploaded; no runtime npm dependencies.
 
+[0.1.2]: https://github.com/hebda-dev/mydevil-deploy/releases/tag/v0.1.2
 [0.1.1]: https://github.com/hebda-dev/mydevil-deploy/releases/tag/v0.1.1
 [0.1.0]: https://github.com/hebda-dev/mydevil-deploy/releases/tag/v0.1.0

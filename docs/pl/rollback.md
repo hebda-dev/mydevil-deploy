@@ -33,7 +33,7 @@ nie są cofane.
 Polecenia przyjmują te same ustawienia co deploy, np. z pliku konfiguracyjnego:
 
 ```bash
-npx --yes mydevil-deploy@0.1.1 releases
+npx --yes mydevil-deploy@0.1.2 releases
 ```
 
 ```text
@@ -44,7 +44,7 @@ npx --yes mydevil-deploy@0.1.1 releases
 ```
 
 ```bash
-npx --yes mydevil-deploy@0.1.1 rollback
+npx --yes mydevil-deploy@0.1.2 rollback
 ```
 
 Bez `--to` celem jest najnowsze zachowane wydanie starsze od działającego i nieoznaczone jako nieudane. Polecenie pokazuje, co zrobi, i pyta,

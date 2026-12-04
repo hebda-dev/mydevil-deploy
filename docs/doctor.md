@@ -4,8 +4,8 @@ Two commands look for problems before a deployment runs into them. Neither chang
 server.
 
 ```bash
-npx --yes mydevil-deploy@0.1.1 check
-npx --yes mydevil-deploy@0.1.1 doctor --env production
+npx --yes mydevil-deploy@0.1.2 check
+npx --yes mydevil-deploy@0.1.2 doctor --env production
 ```
 
 ```text
