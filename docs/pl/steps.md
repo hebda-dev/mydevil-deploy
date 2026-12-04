@@ -20,6 +20,10 @@ linię nagłówka.
 [Rollback](rollback.md) wykonuje te same kroki: `upload`, `shared`, `prepare` i `migrate` są pomijane (wydanie
 już jest na serwerze), a `activate` przywraca wcześniejsze wydanie.
 
+`prepare_command`, `migrate_command` i `after_activate_command` działają przez SSH bez terminala i z ustawionym
+`NO_COLOR=1`, więc narzędzia zgodne z [no-color.org](https://no-color.org/) (artisan, Composer i inne) nie
+wstawiają kodów kolorów do logu CI.
+
 [Podsumowanie joba](inputs.md#wyjścia) w akcji wymienia każdy krok z wynikiem i czasem, a
 [`--json`](cli.md#wyjście-json---json) w CLI wypisuje te same zdarzenia jako linie JSON.
 

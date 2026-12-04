@@ -19,6 +19,10 @@ the log shows both: on GitHub each step that runs is a collapsible group, the CL
 A [rollback](rollback.md) runs the same steps: `upload`, `shared`, `prepare` and `migrate` are skipped (the
 release is already on the server), and `activate` swaps the earlier release back in.
 
+`prepare_command`, `migrate_command` and `after_activate_command` run over SSH without a terminal and with
+`NO_COLOR=1` set, so tools that follow [no-color.org](https://no-color.org/) (artisan, Composer and others) leave
+colour codes out of the CI log.
+
 The action's [job summary](inputs.md#outputs) lists every step with its result and time, and the CLI's
 [`--json`](cli.md#json-output---json) prints the same events as JSON lines.
 

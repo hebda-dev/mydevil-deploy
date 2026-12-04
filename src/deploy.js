@@ -384,10 +384,10 @@ async function deploy({ cfg, sourceDir, baseDir, sshOpts, io, meta = {}, rollbac
           if (atomic) {
             // Runs inside the new release, before it goes live (e.g. npm ci does not touch the running app).
             io.info(`Running prepare_command in ${cfg.paths.next}/ ...`);
-            await ssh(`cd ${cfg.paths.next} && ${prepareCmd}`);
+            await ssh(userCommand(prepareCmd, cfg.paths.next));
           } else {
             io.info('Running prepare_command on the server...');
-            await ssh(prepareCmd);
+            await ssh(userCommand(prepareCmd));
           }
         }),
       'prepare_command not set',
@@ -429,10 +429,10 @@ async function deploy({ cfg, sourceDir, baseDir, sshOpts, io, meta = {}, rollbac
         (async () => {
           if (atomic) {
             io.info(`Running after_activate_command in ${cfg.paths.live}/ ...`);
-            await ssh(`cd ${cfg.paths.live} && ${afterCmd}`);
+            await ssh(userCommand(afterCmd, cfg.paths.live));
           } else {
             io.info('Running after_activate_command on the server...');
-            await ssh(afterCmd);
+            await ssh(userCommand(afterCmd));
           }
         }),
       'after_activate_command not set',
@@ -527,7 +527,7 @@ async function deploy({ cfg, sourceDir, baseDir, sshOpts, io, meta = {}, rollbac
       io.info(`Release ${to} is live again; ${releaseId} is kept in ${cfg.paths.releases}/ and marked failed`);
       if (afterCmd) {
         io.info(`Running after_activate_command in ${cfg.paths.live}/ ...`);
-        await ssh(`cd ${cfg.paths.live} && ${afterCmd}`);
+        await ssh(userCommand(afterCmd, cfg.paths.live));
       }
       const restart = restartStep.lazy();
       if (restart.run) await restart.run();
@@ -621,6 +621,19 @@ async function unlock({ cfg, sshOpts, io }) {
 }
 
 /**
+ * A command of the user (prepare_command, migrate_command, after_activate_command) as run over ssh: in `dir` when
+ * given, with NO_COLOR=1 (https://no-color.org/). Even without a terminal, programs built on Symfony Console
+ * (artisan, Composer) print colour codes when TERM is xterm*, and those end up in the CI log.
+ *
+ * @param {string} cmd
+ * @param {string | null} [dir]
+ * @returns {string}
+ */
+function userCommand(cmd, dir = null) {
+  return `export NO_COLOR=1; ${dir ? `cd ${dir} && ` : ''}${cmd}`;
+}
+
+/**
  * Backs up the database (if configured) and runs the migration command. In atomic mode the command
  * runs inside the new release, before it goes live; if it fails, the swap never happens.
  * `onBackup` receives the backup file path (relative to $HOME) once the backup is made.
@@ -642,7 +655,7 @@ async function backupAndMigrate(ssh, io, db, migrateCmd, releaseDir, onBackup) {
   }
   io.info(`Running migrate_command${releaseDir ? ` in ${releaseDir}/` : ''}...`);
   try {
-    await ssh(releaseDir ? `cd ${releaseDir} && ${migrateCmd}` : migrateCmd);
+    await ssh(userCommand(migrateCmd, releaseDir));
   } catch (err) {
     const where = releaseDir ? ' The new release was NOT activated; the previous one is still live.' : '';
     const restore = backup

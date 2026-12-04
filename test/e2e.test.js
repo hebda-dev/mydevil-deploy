@@ -167,7 +167,7 @@ test('e2e: rsync + prepare_command + restart, key removed', { skip: !hasRsync },
     siteList(d, [['x.pl', 'nodejs']]);
     const r = runAction(d, {
       INPUT_DELETE: 'true',
-      INPUT_PREPARE_COMMAND: 'echo ok > after.txt',
+      INPUT_PREPARE_COMMAND: 'echo ok > after.txt && printf %s "$NO_COLOR" > no-color.txt',
       INPUT_DOMAIN: 'x.pl', INPUT_HEALTH_URL: 'off',
     });
     assert.equal(r.status, 0, r.stdout + r.stderr);
@@ -180,6 +180,7 @@ test('e2e: rsync + prepare_command + restart, key removed', { skip: !hasRsync },
     assert.ok(!fs.existsSync(path.join(pub, '.git')), '.git was uploaded');
     assert.ok(!fs.existsSync(path.join(pub, 'old.txt')), 'delete did not work');
     assert.equal(fs.readFileSync(path.join(d.remote, 'after.txt'), 'utf8').trim(), 'ok');
+    assert.equal(fs.readFileSync(path.join(d.remote, 'no-color.txt'), 'utf8'), '1', 'commands run with NO_COLOR=1');
     assert.equal(fs.readFileSync(path.join(d.remote, 'devil.log'), 'utf8').trim(), 'devil www restart x.pl');
 
     // The key was removed and did not leak into the log.
@@ -350,7 +351,7 @@ test('e2e atomic: swap, preserve, post command runs in the new release', { skip:
     const r = runAction(d, {
       INPUT_STRATEGY: 'atomic',
       INPUT_PRESERVE: '.env\nuploads/\nmissing-dir',
-      INPUT_PREPARE_COMMAND: 'pwd > built.txt && test ! -e old.txt',
+      INPUT_PREPARE_COMMAND: 'pwd > built.txt && test ! -e old.txt && printf %s "$NO_COLOR" > no-color.txt',
       INPUT_DOMAIN: 'x.pl', INPUT_HEALTH_URL: 'off',
     });
     assert.equal(r.status, 0, r.stdout + r.stderr);
@@ -367,7 +368,8 @@ test('e2e atomic: swap, preserve, post command runs in the new release', { skip:
     assert.equal(fs.readFileSync(path.join(s.live, '.env'), 'utf8'), 'SECRET=server');
     assert.equal(fs.readFileSync(path.join(s.live, 'uploads', 'photo.jpg'), 'utf8'), 'jpg');
     assert.ok(!fs.existsSync(path.join(s.live, 'uploads', '.gitkeep')), 'server copy of uploads/ must win');
-    // prepare_command ran inside the new release, before it went live.
+    // prepare_command ran inside the new release, before it went live, with NO_COLOR=1 (no colour codes in the CI log).
+    assert.equal(fs.readFileSync(path.join(s.live, 'no-color.txt'), 'utf8'), '1');
     assert.match(fs.readFileSync(path.join(s.live, 'built.txt'), 'utf8').trim(), /public_html\.releases\/\d{8}-\d{6}-[0-9a-f]{4}$/);
     // Previous release kept for rollback under its id, no leftovers.
     assert.deepEqual(releaseIds(s), ['20261130-120000-0000']);

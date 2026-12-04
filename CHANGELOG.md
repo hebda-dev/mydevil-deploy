@@ -22,6 +22,11 @@ contract. A published preset version (for example `laravel@1`) never changes, al
 - **`check` and `doctor`** warn when a list replaces the preset's and leaves out some of its entries (for example
   an own `exclude` without `vendor/` in a Laravel project).
 
+### Changed
+
+- `prepare_command`, `migrate_command` and `after_activate_command` run with `NO_COLOR=1`, so tools that follow
+  no-color.org (artisan, Composer) leave colour codes out of the CI log.
+
 ## [0.1.1] - 2026-12-04
 
 The first version on npm. The code is the same as in `0.1.0`.
