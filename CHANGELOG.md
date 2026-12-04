@@ -10,7 +10,7 @@ All notable changes to this project are documented here. The format follows
 [MDD-122](docs/errors.md#mdd-122) and names the new one. Patch releases change no
 contract. A published preset version (for example `laravel@1`) never changes, also before 1.0.
 
-## [0.1.0] - Unreleased
+## [0.1.0] - 2026-12-04
 
 The first public release: a GitHub Action and a command-line tool (`npx mydevil-deploy`) that deploy to
 MyDevil.net over SSH with rsync. Unofficial; not affiliated with MyDevil.net.
