@@ -21,6 +21,12 @@ scripts/build-docs.js  ◄── checkout tego samego ── uses: hebda-dev/myd
   repozytorium dokładnie z tego commita. Strona zawsze opisuje wersję akcji, która ją wdrożyła. Gdy
   Dependabot podbije przypięcie, dokumentacja zmieni się razem z nim, więc nie ma drugiej referencji do
   pilnowania.
+- **Dokumentacja z `main` na żądanie.** Żeby opublikować dokumentację przed kolejnym wydaniem, uruchom workflow
+  ręcznie (*Actions → docs → Run workflow*) z `source: main`. Z `main` korzysta tylko job budujący. Nie ma on
+  żadnych sekretów, a job z deployem nadal uruchamia przypiętą akcję, więc klucz nigdy nie trafia do
+  nieprzejrzanego kodu. Stopka i `version.txt` pokazują dokładny commit. Najbliższa zmiana workflow, na
+  przykład nowe przypięcie od Dependabota, przywraca stronę do przypiętej wersji. Inne commity w tamtym
+  repozytorium nie przebudowują strony.
 - **Bez zależności.** `scripts/build-docs.js` używa tylko wbudowanych modułów Node.js. Markdown renderuje
   [Markdown API](https://docs.github.com/en/rest/markdown/markdown) GitHuba tak, jak github.com renderuje
   pliki README, i przy okazji oczyszcza HTML. Alerty GitHuba (`> [!NOTE]`) wyglądałyby tam jak zwykły
@@ -83,7 +89,8 @@ poprzednie wersje w `public_html.releases`.
      (zobacz [Szybki start](getting-started.md));
    - zmienna środowiska `MYDEVIL_HOST` = `sX.mydevil.net`.
 3. Dodaj `.github/workflows/docs.yml` (niżej) oraz `.github/dependabot.yml` z ekosystemem `github-actions`.
-   Pull request Dependabota z nowym SHA tej akcji to wtedy Twój przycisk „opublikuj nową dokumentację”.
+   Pull request Dependabota z nowym SHA tej akcji to wtedy Twój przycisk „opublikuj nową dokumentację”,
+   a ręczne uruchomienie z `source: main` publikuje w międzyczasie dokumentację z `main`.
 
 ## Workflow
 
@@ -92,9 +99,18 @@ poprzednie wersje w `public_html.releases`.
 name: docs
 
 on:
+  # Stronę przebudowuje tylko zmiana tego workflow (np. nowe SHA akcji od Dependabota), żeby inne commity
+  # tutaj nie zastąpiły strony zbudowanej z main wersją przypiętą.
   push:
     branches: [main]
+    paths: [.github/workflows/docs.yml]
   workflow_dispatch:
+    inputs:
+      source:
+        description: Build the docs from the commit of the pinned action, or from the current main
+        type: choice
+        options: [pinned, main]
+        default: pinned
 
 permissions:
   contents: read
@@ -112,7 +128,7 @@ jobs:
         with:
           persist-credentials: false
 
-      # Dokumentacja powstaje z tego samego commita co akcja, która ją wdraża.
+      # Domyślnie dokumentacja powstaje z tego samego commita co akcja, która ją wdraża.
       - name: Find the pinned action version
         id: pin
         run: |
@@ -127,9 +143,21 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           repository: hebda-dev/mydevil-deploy
-          ref: ${{ steps.pin.outputs.sha }}
+          ref: ${{ inputs.source == 'main' && 'main' || steps.pin.outputs.sha }}
           path: action-src
           persist-credentials: false
+
+      # Dokładny commit, z którego powstaje strona: widać go w stopce i w version.txt.
+      - name: Source commit
+        id: source
+        run: |
+          set -euo pipefail
+          sha=$(git -C action-src rev-parse HEAD)
+          echo "sha=$sha" >> "$GITHUB_OUTPUT"
+          echo "Docs built from hebda-dev/mydevil-deploy@$sha (${INPUT_SOURCE:-pinned}); deployed with the pinned action ${PINNED}" >> "$GITHUB_STEP_SUMMARY"
+        env:
+          INPUT_SOURCE: ${{ inputs.source }}
+          PINNED: ${{ steps.pin.outputs.sha }}
 
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
@@ -138,7 +166,7 @@ jobs:
       - name: Build
         env:
           GITHUB_TOKEN: ${{ github.token }}
-          SOURCE_SHA: ${{ steps.pin.outputs.sha }}
+          SOURCE_SHA: ${{ steps.source.outputs.sha }}
         run: |
           node action-src/scripts/build-docs.js --docs action-src/docs --out "$RUNNER_TEMP/site"
           tar -cf "$RUNNER_TEMP/site.tar" -C "$RUNNER_TEMP/site" .

@@ -18,8 +18,13 @@ scripts/build-docs.js  ◄── checked out at the ── uses: hebda-dev/mydev
 ```
 
 - **One version.** The build job reads the SHA the deploy step is pinned to and checks out this repository
-  at exactly that commit. The site always documents the version of the action that deployed it. When
-  Dependabot bumps the pin, the docs move with it, so there is no second reference to keep in sync.
+  at exactly that commit. The site documents the version of the action that deployed it. When Dependabot
+  bumps the pin, the docs move with it, so there is no second reference to keep in sync.
+- **Docs from `main` on demand.** To publish documentation before the next release, run the workflow by hand
+  (*Actions → docs → Run workflow*) with `source: main`. Only the build job uses `main`. It has no secrets, and
+  the deploy job still runs the pinned action, so the key never reaches unreviewed code. The footer and
+  `version.txt` show the exact commit. The next change of the workflow, such as Dependabot's new pin, brings
+  the site back to the pinned version. Other commits in that repository do not rebuild the site.
 - **No dependencies.** `scripts/build-docs.js` uses only Node.js built-ins. Markdown is rendered by GitHub's
   own [Markdown API](https://docs.github.com/en/rest/markdown/markdown) the way github.com renders README
   files, and the API also sanitizes the HTML. GitHub alerts (`> [!NOTE]`) would show there as a plain quote
@@ -81,7 +86,8 @@ previous versions in `public_html.releases`.
      (see [Quick start](getting-started.md));
    - environment variable `MYDEVIL_HOST` = `sX.mydevil.net`.
 3. Add `.github/workflows/docs.yml` (below) and `.github/dependabot.yml` with the `github-actions` ecosystem.
-   Dependabot's pull request with a new SHA of this action is then your "publish the new docs" button.
+   Dependabot's pull request with a new SHA of this action is then your "publish the new docs" button, and
+   a manual run with `source: main` publishes the docs of `main` in between.
 
 ## Workflow
 
@@ -90,9 +96,18 @@ previous versions in `public_html.releases`.
 name: docs
 
 on:
+  # Only a change of this workflow (such as Dependabot's new SHA of the action) rebuilds the site, so that other
+  # commits here do not replace a site built from main with the pinned version.
   push:
     branches: [main]
+    paths: [.github/workflows/docs.yml]
   workflow_dispatch:
+    inputs:
+      source:
+        description: Build the docs from the commit of the pinned action, or from the current main
+        type: choice
+        options: [pinned, main]
+        default: pinned
 
 permissions:
   contents: read
@@ -110,7 +125,7 @@ jobs:
         with:
           persist-credentials: false
 
-      # The docs are built from the same commit as the action that deploys them.
+      # By default the docs are built from the same commit as the action that deploys them.
       - name: Find the pinned action version
         id: pin
         run: |
@@ -125,9 +140,21 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           repository: hebda-dev/mydevil-deploy
-          ref: ${{ steps.pin.outputs.sha }}
+          ref: ${{ inputs.source == 'main' && 'main' || steps.pin.outputs.sha }}
           path: action-src
           persist-credentials: false
+
+      # The exact commit the site is built from: shown in the footer and in version.txt.
+      - name: Source commit
+        id: source
+        run: |
+          set -euo pipefail
+          sha=$(git -C action-src rev-parse HEAD)
+          echo "sha=$sha" >> "$GITHUB_OUTPUT"
+          echo "Docs built from hebda-dev/mydevil-deploy@$sha (${INPUT_SOURCE:-pinned}); deployed with the pinned action ${PINNED}" >> "$GITHUB_STEP_SUMMARY"
+        env:
+          INPUT_SOURCE: ${{ inputs.source }}
+          PINNED: ${{ steps.pin.outputs.sha }}
 
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
@@ -136,7 +163,7 @@ jobs:
       - name: Build
         env:
           GITHUB_TOKEN: ${{ github.token }}
-          SOURCE_SHA: ${{ steps.pin.outputs.sha }}
+          SOURCE_SHA: ${{ steps.source.outputs.sha }}
         run: |
           node action-src/scripts/build-docs.js --docs action-src/docs --out "$RUNNER_TEMP/site"
           tar -cf "$RUNNER_TEMP/site.tar" -C "$RUNNER_TEMP/site" .
