@@ -41,7 +41,8 @@ Integration tests (`.github/workflows/integration.yml`) run only in CI. Don't tr
 
 - Bilingual: `README.md` ↔ `README.pl.md`, `docs/*.md` ↔ `docs/pl/*.md`. A change to one language needs
   the same change in the other, in the same commit. Polish docs are natural Polish, not word-for-word.
-- Every page must be listed in `docs/site.json`, with the same list for both languages.
+- Every page must be listed in a section of `docs/site.json` (the site's menu), with the same sections and
+  pages for both languages.
 - `test/docs.test.js` checks relative links and anchors. Run `npm test` after doc edits.
 - Docs are user-facing and published at https://mydevil-deploy.hebda.dev (see `docs/docs-site.md`).
 - Design drafts (server agent, forced-command guard) live only in the private `hebda-dev/mydevil-deploy-docs`.

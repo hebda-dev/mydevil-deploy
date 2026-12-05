@@ -61,22 +61,44 @@ action and in the npm package alike.
 
 ## Documentation
 
+The pages are grouped the same way as the menu on [the documentation site](https://mydevil-deploy.hebda.dev).
+
+### Getting started
+
 | Page | What it covers |
 |---|---|
 | [Quick start](getting-started.md) | deploy key, host key, secrets and your first workflow |
+| [Presets](presets.md) | ready settings for Laravel, WordPress, Django, Node.js, PHP and static sites |
+| [CI platforms](ci.md) | GitHub Actions, GitLab CI, Forgejo/Gitea Actions and Bitbucket Pipelines |
 | [Deploy on GitHub release](releases.md) | build and deploy in separate jobs, release tags, rollback |
+
+### Features
+
+| Page | What it covers |
+|---|---|
 | [Atomic deployments](atomic.md) | near zero-downtime releases in `<target>.releases` |
 | [Rollback](rollback.md) | make an earlier release live again, from the CLI or a workflow |
 | [Database migrations](migrations.md) | migrations with an automatic MySQL/PostgreSQL backup |
-| [Inputs](inputs.md) | every input and output, order of steps, limitations |
-| [Command-line tool](cli.md) | `npx` deploys from your machine or another CI, with the same validation |
-| [Config file](config.md) | one JSON file with environments, a schema for editors, and where each value comes from |
-| [Presets](presets.md) | ready settings for Laravel, WordPress, Django, Node.js, PHP and static sites |
-| [CI platforms](ci.md) | GitHub Actions, GitLab CI, Forgejo/Gitea Actions and Bitbucket Pipelines |
 | [Checks](doctor.md) | `check` and `doctor`: the settings, versions and server before a deployment |
 | [Security model](security.md) | what the tool guarantees and how to harden the deploy key |
-| [Documentation site](docs-site.md) | how this site is built and deployed with the action itself |
+
+### Reference
+
+| Page | What it covers |
+|---|---|
+| [Inputs](inputs.md) | every input and output, order of steps, limitations |
+| [Config file](config.md) | one JSON file with environments, a schema for editors, and where each value comes from |
+| [Command-line tool](cli.md) | `npx` deploys from your machine or another CI, with the same validation |
+| [Deployment steps](steps.md) | the steps of every deployment, in order, and when each one is skipped |
+| [Error codes](errors.md) | every `MDD-xxx` code: what went wrong and how to fix it |
+
+### Project
+
+| Page | What it covers |
+|---|---|
+| [Architecture](architecture.md) | how the code is split and where the trust boundaries are |
 | [Development](development.md) | tests, integration tests and the log-leak check |
+| [Documentation site](docs-site.md) | how this site is built and deployed with the action itself |
 
 ## Supporting the project
 

@@ -14,6 +14,7 @@ const ROOT = path.join(import.meta.dirname, '..');
 const DOCS = path.join(ROOT, 'docs');
 const BUILD = path.join(ROOT, 'scripts', 'build-docs.js');
 const site = JSON.parse(fs.readFileSync(path.join(DOCS, 'site.json'), 'utf8'));
+const languages = site.languages.map(docs.sitePages);
 
 // ---------------------------------------------------------------------------
 // Offline link check over the Markdown sources
@@ -41,18 +42,20 @@ function anchors(md) {
 const MD_FILES = [
   'README.md',
   'README.pl.md',
-  ...site.languages.flatMap((l) => l.pages.map((p) => path.join('docs', l.dir, `${p}.md`))),
+  ...languages.flatMap((l) => l.pages.map((p) => path.join('docs', l.dir, `${p}.md`))),
 ];
 
-test('site.json lists the same pages for every language, and every page file exists', () => {
+test('site.json lists the same pages in the same sections for every language, and every page file exists', () => {
   const [first, ...rest] = site.languages;
-  for (const l of rest) assert.deepEqual(l.pages, first.pages, `${l.code} pages differ from ${first.code}`);
+  const shape = (l) => l.sections.map((s) => ({ titled: s.title !== '', pages: s.pages }));
+  for (const l of rest) assert.deepEqual(shape(l), shape(first), `${l.code} sections differ from ${first.code}`);
+  assert.equal(first.sections[0].pages[0], 'index', 'the home page comes first');
   for (const f of MD_FILES) assert.ok(fs.existsSync(path.join(ROOT, f)), `${f} is missing`);
 });
 
 test('every docs page is listed in site.json (nothing is silently left out of the site)', () => {
   const listed = new Set(MD_FILES.filter((f) => f.startsWith('docs')).map((f) => path.normalize(f)));
-  for (const l of site.languages) {
+  for (const l of languages) {
     const dir = path.join(DOCS, l.dir);
     for (const f of fs.readdirSync(dir).filter((x) => x.endsWith('.md'))) {
       assert.ok(listed.has(path.join('docs', l.dir, f)), `docs/${l.dir ? `${l.dir}/` : ''}${f} is not in site.json`);
@@ -168,8 +171,8 @@ test('build renders every page through the API and writes a complete static site
       title: 'T & Co',
       repository: 'o/r',
       languages: [
-        { code: 'en', dir: '', label: 'English', pages: ['index', 'guide'] },
-        { code: 'pl', dir: 'pl', label: 'Polski', pages: ['index', 'guide'] },
+        { code: 'en', dir: '', label: 'English', sections: [{ title: '', pages: ['index'] }, { title: 'Guides & more', pages: ['guide'] }] },
+        { code: 'pl', dir: 'pl', label: 'Polski', sections: [{ title: '', pages: ['index'] }, { title: 'Przewodniki', pages: ['guide'] }] },
       ],
     }),
   );
@@ -200,7 +203,7 @@ test('build renders every page through the API and writes a complete static site
     // README-file rendering: 'gfm' would turn the newlines of hard-wrapped paragraphs into <br>.
     assert.ok(seen.every((s) => s.url === '/markdown' && s.auth === 'Bearer test-token' && s.mode === 'markdown' && s.context === undefined));
 
-    for (const f of ['index.html', 'guide.html', 'pl/index.html', 'pl/guide.html', 'style.css', 'favicon.svg', '404.html', 'version.txt', 'schema/v1.json']) {
+    for (const f of ['index.html', 'guide.html', 'pl/index.html', 'pl/guide.html', 'style.css', 'theme.js', 'favicon.svg', '404.html', 'version.txt', 'schema/v1.json']) {
       assert.ok(fs.existsSync(path.join(out, f)), `${f} missing`);
     }
     const guide = fs.readFileSync(path.join(out, 'guide.html'), 'utf8');
@@ -210,9 +213,19 @@ test('build renders every page through the API and writes a complete static site
     assert.match(guide, /href="guide\.html#guide"/);
     assert.match(guide, /href="https:\/\/github\.com\/o\/r\/blob\/deadbeef\/LICENSE"/);
     assert.match(guide, /<a href="guide\.html" aria-current="page">/);
+    // The sidebar groups pages into the sections of site.json; an untitled section has no heading.
+    assert.match(guide, /<nav class="sidebar" aria-label="Documentation">\n<ul>\n<li><a href="index\.html">Home<\/a><\/li>\n<\/ul>\n<section>\n<h2>Guides &amp; more<\/h2>\n<ul>\n<li><a href="guide\.html"/);
+    // A link to the repository in the header, in the page's language.
+    assert.match(guide, /<a class="github" href="https:\/\/github\.com\/o\/r" title="Source code on GitHub" aria-label="Source code on GitHub"><svg class="github-mark"/);
     assert.match(guide, /href="pl\/guide\.html" hreflang="pl"/);
     assert.match(guide, /Content-Security-Policy" content="default-src 'none'/);
-    assert.ok(!/<script/i.test(guide), 'no scripts on the page');
+    // The only script is the site's own theme.js (CSP script-src 'self'): no inline or external code.
+    assert.match(guide, /Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self';/);
+    assert.deepEqual(guide.match(/<script[^>]*>/gi), ['<script src="theme.js">']);
+    assert.match(guide, /<script src="theme\.js"><\/script>\n<\/head>/);
+    assert.ok(!/ on[a-z]+="/i.test(guide), 'no inline event handlers');
+    // The light/dark switch is hidden until theme.js shows it: without JavaScript the system setting applies.
+    assert.match(guide, /<button class="theme-toggle" type="button" aria-pressed="false" aria-label="Dark mode" title="Dark mode" hidden><svg class="icon-moon"/);
     // The logo: an inline mark (no external image, no inline style the CSP would block) and the favicon.
     assert.match(guide, /<a class="brand" href="index\.html" aria-label="T &amp; Co"><svg class="logo-mark"/);
     assert.match(guide, /<link rel="icon" href="favicon\.svg" type="image\/svg\+xml">/);
@@ -229,12 +242,17 @@ test('build renders every page through the API and writes a complete static site
     const plGuide = fs.readFileSync(path.join(out, 'pl', 'guide.html'), 'utf8');
     assert.match(plGuide, /<html lang="pl">/);
     assert.match(plGuide, />nieoficjalny<\/span>/);
+    assert.match(plGuide, /<h2>Przewodniki<\/h2>/);
+    assert.match(plGuide, /aria-label="Kod źródłowy na GitHubie"/);
+    assert.match(plGuide, /aria-label="Tryb ciemny"/);
+    assert.match(plGuide, /<script src="\.\.\/theme\.js"><\/script>/);
     assert.match(plGuide, /href="\.\.\/style\.css"/);
     assert.match(plGuide, /href="\.\.\/guide\.html" hreflang="en"/);
 
     assert.equal(fs.readFileSync(path.join(out, 'version.txt'), 'utf8'), 'deadbeef\n');
     assert.match(fs.readFileSync(path.join(out, '404.html'), 'utf8'), /href="\/style\.css"/);
     assert.match(fs.readFileSync(path.join(out, '404.html'), 'utf8'), /href="\/favicon\.svg"/);
+    assert.match(fs.readFileSync(path.join(out, '404.html'), 'utf8'), /<script src="\/theme\.js">/);
 
     // A second build into the same, now non-empty, directory is refused.
     const again = await runBuild(['--docs', src, '--out', out], { GITHUB_API_URL: `http://127.0.0.1:${api.address().port}` });
@@ -244,6 +262,15 @@ test('build renders every page through the API and writes a complete static site
     api.close();
     fs.rmSync(tmp, { recursive: true, force: true });
   }
+});
+
+test('style.css: the dark colors from the system setting and from the switch are the same', () => {
+  const css = fs.readFileSync(path.join(ROOT, 'scripts', 'docs-assets', 'style.css'), 'utf8');
+  const vars = (block) => block.match(/--[a-z-]+: [^;]+;/g).join('\n');
+  const fromSystem = css.match(/@media \(prefers-color-scheme: dark\) \{\n  :root:not\(\[data-theme="light"\]\) \{([^}]*)\}/);
+  const fromSwitch = css.match(/\n:root\[data-theme="dark"\] \{([^}]*)\}/);
+  assert.ok(fromSystem && fromSwitch, 'both dark color blocks are present');
+  assert.equal(vars(fromSwitch[1]), vars(fromSystem[1]));
 });
 
 test('build fails with the API status when GitHub rejects the request', async () => {

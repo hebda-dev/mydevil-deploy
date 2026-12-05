@@ -1,4 +1,4 @@
-/* Documentation site styles. No external fonts, scripts or images (see the CSP in build-docs.js). */
+/* Documentation site styles. No external fonts or images; the only script is theme.js (see the CSP in build-docs.js). */
 :root {
   --bg: #ffffff;
   --fg: #1f2328;
@@ -17,8 +17,9 @@
   --logo-accent: #e14d3a;
   color-scheme: light dark;
 }
+/* Dark colors: from the system setting, unless the switch (theme.js) chose light; or chosen by the switch. */
 @media (prefers-color-scheme: dark) {
-  :root {
+  :root:not([data-theme="light"]) {
     --bg: #0d1117;
     --fg: #e6edf3;
     --muted: #9198a1;
@@ -36,6 +37,25 @@
     --logo-accent: #f06a55;
   }
 }
+:root[data-theme="dark"] {
+  --bg: #0d1117;
+  --fg: #e6edf3;
+  --muted: #9198a1;
+  --border: #3d444d;
+  --subtle: #151b23;
+  --link: #4493f8;
+  --accent: #f85149;
+  --note: #4493f8;
+  --tip: #3fb950;
+  --warning: #d29922;
+  --caution: #f85149;
+  --important: #ab7df8;
+  --logo-fg: #e6edf3;
+  --logo-old: #6e7681;
+  --logo-accent: #f06a55;
+}
+:root[data-theme="light"] { color-scheme: light; }
+:root[data-theme="dark"] { color-scheme: dark; }
 
 * { box-sizing: border-box; }
 html { -webkit-text-size-adjust: 100%; }
@@ -75,6 +95,31 @@ a:hover { text-decoration: underline; }
 .logo-mark .logo-new { stroke: var(--logo-accent); }
 .logo-mark .logo-horns { fill: var(--logo-accent); stroke: none; }
 .lang { font-size: 0.9rem; color: var(--muted); }
+.github { display: inline-flex; align-items: center; gap: 0.4rem; color: var(--fg); font-size: 0.9rem; }
+.github:hover { color: var(--link); text-decoration: none; }
+.github-mark { flex: none; fill: currentColor; }
+.theme-toggle {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.3rem;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: none;
+  color: var(--fg);
+  cursor: pointer;
+}
+.theme-toggle[hidden] { display: none; }
+.theme-toggle:hover { background: var(--subtle); }
+.theme-toggle:focus-visible { outline: 2px solid var(--link); outline-offset: 2px; }
+.theme-toggle svg { fill: currentColor; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; }
+.theme-toggle .icon-moon { stroke: none; }
+.theme-toggle .icon-sun { display: none; }
+:root[data-theme="dark"] .theme-toggle .icon-sun { display: block; }
+:root[data-theme="dark"] .theme-toggle .icon-moon { display: none; }
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) .theme-toggle .icon-sun { display: block; }
+  :root:not([data-theme="light"]) .theme-toggle .icon-moon { display: none; }
+}
 
 .layout { display: flex; max-width: 1200px; margin: 0 auto; }
 .sidebar {
@@ -88,6 +133,16 @@ a:hover { text-decoration: underline; }
   overflow-y: auto;
 }
 .sidebar ul { list-style: none; margin: 0; padding: 0; }
+.sidebar section { margin-top: 1.25rem; }
+.sidebar h2 {
+  margin: 0 0 0.35rem;
+  padding: 0 0.6rem;
+  color: var(--muted);
+  font-size: 0.75rem;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
 .sidebar li { margin: 0.15rem 0; }
 .sidebar a { display: block; padding: 0.3rem 0.6rem; border-radius: 6px; color: var(--fg); }
 .sidebar a:hover { background: var(--subtle); text-decoration: none; }
@@ -107,6 +162,9 @@ footer {
   .layout { display: block; }
   .sidebar { position: static; max-height: none; border-right: 0; border-bottom: 1px solid var(--border); }
   .sidebar ul { display: flex; flex-wrap: wrap; gap: 0.25rem; }
+  .sidebar section { margin-top: 0.75rem; }
+  .top { flex-wrap: wrap; }
+  .github-label { display: none; }
   main { padding: 1rem; }
 }
 
@@ -154,6 +212,8 @@ footer {
 .pl-ent { color: var(--tip); }
 .pl-smi, .pl-s1 { color: var(--fg); }
 @media (prefers-color-scheme: dark) {
-  .pl-s, .pl-pds, .pl-sr { color: #a5d6ff; }
-  .pl-c1, .pl-v, .pl-en, .pl-e { color: #79c0ff; }
+  :root:not([data-theme="light"]) .pl-s, :root:not([data-theme="light"]) .pl-pds, :root:not([data-theme="light"]) .pl-sr { color: #a5d6ff; }
+  :root:not([data-theme="light"]) .pl-c1, :root:not([data-theme="light"]) .pl-v, :root:not([data-theme="light"]) .pl-en, :root:not([data-theme="light"]) .pl-e { color: #79c0ff; }
 }
+:root[data-theme="dark"] .pl-s, :root[data-theme="dark"] .pl-pds, :root[data-theme="dark"] .pl-sr { color: #a5d6ff; }
+:root[data-theme="dark"] .pl-c1, :root[data-theme="dark"] .pl-v, :root[data-theme="dark"] .pl-en, :root[data-theme="dark"] .pl-e { color: #79c0ff; }

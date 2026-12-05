@@ -6,13 +6,25 @@
       "code": "en",
       "dir": "",
       "label": "English",
-      "pages": ["index", "getting-started", "releases", "steps", "atomic", "rollback", "migrations", "inputs", "config", "presets", "doctor", "ci", "cli", "security", "docs-site", "development", "architecture", "errors"]
+      "sections": [
+        { "title": "", "pages": ["index"] },
+        { "title": "Getting started", "pages": ["getting-started", "presets", "ci", "releases"] },
+        { "title": "Features", "pages": ["atomic", "rollback", "migrations", "doctor", "security"] },
+        { "title": "Reference", "pages": ["inputs", "config", "cli", "steps", "errors"] },
+        { "title": "Project", "pages": ["architecture", "development", "docs-site"] }
+      ]
     },
     {
       "code": "pl",
       "dir": "pl",
       "label": "Polski",
-      "pages": ["index", "getting-started", "releases", "steps", "atomic", "rollback", "migrations", "inputs", "config", "presets", "doctor", "ci", "cli", "security", "docs-site", "development", "architecture", "errors"]
+      "sections": [
+        { "title": "", "pages": ["index"] },
+        { "title": "Pierwsze kroki", "pages": ["getting-started", "presets", "ci", "releases"] },
+        { "title": "Funkcje", "pages": ["atomic", "rollback", "migrations", "doctor", "security"] },
+        { "title": "Dokumentacja techniczna", "pages": ["inputs", "config", "cli", "steps", "errors"] },
+        { "title": "Projekt", "pages": ["architecture", "development", "docs-site"] }
+      ]
     }
   ]
 }

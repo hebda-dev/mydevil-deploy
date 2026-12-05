@@ -28,11 +28,15 @@ scripts/build-docs.js  ◄── checkout tego samego ── uses: hebda-dev/myd
   nagłówków, zamienia linki między stronami na `.html`, a linki do innych plików repozytorium kieruje na
   GitHub. Link do strony, której nie ma
   w [`docs/site.json`](https://github.com/hebda-dev/mydevil-deploy/blob/main/docs/site.json), przerywa build.
+  `site.json` dzieli też strony na sekcje menu (Pierwsze kroki, Funkcje, Dokumentacja techniczna, Projekt),
+  takie same w obu językach, a każda strona ma link do repozytorium na GitHubie.
 - **Bez sekretów w buildzie.** Job budujący nie ma środowiska i ma tylko `contents: read`. Job z deployem
   dostaje klucz, pobiera zbudowaną stronę i nie uruchamia nic poza tą akcją
   (zobacz [Utwardzanie klucza do deployu](security.md#utwardzanie-klucza-do-deployu)).
-- **Statyczne strony ze ścisłym CSP.** Bez skryptów, zewnętrznych fontów i trackerów. Strony działają bez
-  JavaScriptu.
+- **Statyczne strony ze ścisłym CSP.** Bez zewnętrznych fontów, trackerów i cudzego kodu. Jedyny skrypt to
+  własny `theme.js` strony, obsługujący przełącznik trybu jasnego i ciemnego (`script-src 'self'`, nic
+  inline). Wybór zapamiętuje w `localStorage` przeglądarki. Strony działają bez JavaScriptu: przełącznik jest
+  wtedy ukryty, a strona trzyma się ustawienia systemu.
 
 ## Dlaczego osobne repozytorium
 

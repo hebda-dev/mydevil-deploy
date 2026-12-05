@@ -10,8 +10,8 @@ import fs from 'node:fs';
 import path from 'node:path';
 
 const STRINGS = {
-  en: { label: 'unofficial', unofficial: 'Unofficial — not affiliated with MyDevil.net.', built: 'Built from', notFound: 'Page not found', back: 'Back to the documentation' },
-  pl: { label: 'nieoficjalny', unofficial: 'Projekt nieoficjalny — niezwiązany z MyDevil.net.', built: 'Zbudowano z', notFound: 'Nie znaleziono strony', back: 'Wróć do dokumentacji' },
+  en: { label: 'unofficial', unofficial: 'Unofficial — not affiliated with MyDevil.net.', built: 'Built from', github: 'Source code on GitHub', theme: 'Dark mode', notFound: 'Page not found', back: 'Back to the documentation' },
+  pl: { label: 'nieoficjalny', unofficial: 'Projekt nieoficjalny — niezwiązany z MyDevil.net.', built: 'Zbudowano z', github: 'Kod źródłowy na GitHubie', theme: 'Tryb ciemny', notFound: 'Nie znaleziono strony', back: 'Wróć do dokumentacji' },
 };
 
 function escapeHtml(s) {
@@ -121,15 +121,30 @@ const LOGO_MARK =
   '<circle class="logo-old" cx="22" cy="28" r="16" stroke-dasharray="5 4.4"/><circle class="logo-new" cx="46" cy="28" r="16"/>' +
   '<path class="logo-horns" d="M33.6 18.6C29.5 15 29 9 32 3.2C32.6 9 34.6 13 38.6 15.4ZM58.4 18.6C62.5 15 63 9 60 3.2C59.4 9 57.4 13 53.4 15.4Z"/></svg>';
 
+// GitHub's mark (Octicons "mark-github", MIT), inline for the same reasons as the logo.
+const GITHUB_MARK =
+  '<svg class="github-mark" viewBox="0 0 16 16" width="20" height="20" aria-hidden="true" focusable="false"><path d="M8 0c4.42 0 8 3.58 8 8a8.013 8.013 0 0 1-5.45 7.59c-.4.08-.55-.17-.55-.38 0-.27.01-1.13.01-2.2 0-.75-.25-1.23-.54-1.48 1.78-.2 3.65-.88 3.65-3.95 0-.88-.31-1.59-.82-2.15.08-.2.36-1.02-.08-2.12 0 0-.67-.22-2.2.82-.64-.18-1.32-.27-2-.27-.68 0-1.36.09-2 .27-1.53-1.03-2.2-.82-2.2-.82-.44 1.1-.16 1.92-.08 2.12-.51.56-.82 1.28-.82 2.15 0 3.06 1.86 3.75 3.64 3.95-.23.2-.44.55-.51 1.07-.46.21-1.61.55-2.33-.66-.15-.24-.6-.83-1.23-.82-.67.01-.27.38.01.53.34.19.73.9.82 1.13.16.45.68 1.31 2.69.94 0 .67.01 1.3.01 1.49 0 .21-.15.45-.55.37A7.995 7.995 0 0 1 0 8c0-4.42 3.58-8 8-8Z"/></svg>';
+
+// Sun and moon for the light/dark switch; CSS shows the one for the theme a click switches to.
+const THEME_ICONS =
+  '<svg class="icon-moon" viewBox="0 0 16 16" width="18" height="18" aria-hidden="true" focusable="false"><path d="M9.6 1.1a6.5 6.5 0 1 0 5.3 9.3A5.5 5.5 0 0 1 9.6 1.1Z"/></svg>' +
+  '<svg class="icon-sun" viewBox="0 0 16 16" width="18" height="18" aria-hidden="true" focusable="false"><circle cx="8" cy="8" r="3.2"/>' +
+  '<path d="M8 0.5v2M8 13.5v2M0.5 8h2M13.5 8h2M2.7 2.7l1.4 1.4M11.9 11.9l1.4 1.4M2.7 13.3l1.4-1.4M11.9 4.1l1.4-1.4"/></svg>';
+
 function layout({ lang, langs, site, page, title, body, ref, pageFile }) {
   const t = STRINGS[lang.code] || STRINGS.en;
   const depth = pageFile.split('/').length - 1;
   const root = '../'.repeat(depth);
   const prefix = (l) => (l.dir ? `${l.dir}/` : '');
-  const nav = lang.pages
-    .map((p) => {
-      const current = p === page ? ' aria-current="page"' : '';
-      return `<li><a href="${root}${prefix(lang)}${p}.html"${current}>${escapeHtml(lang.titles[p])}</a></li>`;
+  const link = (p) => {
+    const current = p === page ? ' aria-current="page"' : '';
+    return `<li><a href="${root}${prefix(lang)}${p}.html"${current}>${escapeHtml(lang.titles[p])}</a></li>`;
+  };
+  const nav = lang.sections
+    .map((s) => {
+      const items = s.pages.map(link).join('\n');
+      if (!s.title) return `<ul>\n${items}\n</ul>`;
+      return `<section>\n<h2>${escapeHtml(s.title)}</h2>\n<ul>\n${items}\n</ul>\n</section>`;
     })
     .join('\n');
   const switcher = langs
@@ -140,29 +155,31 @@ function layout({ lang, langs, site, page, title, body, ref, pageFile }) {
     )
     .join(' | ');
   const short = ref.slice(0, 12);
-  const source = `https://github.com/${site.repository}/tree/${encodeURIComponent(ref)}`;
+  const repoUrl = `https://github.com/${site.repository}`;
+  const source = `${repoUrl}/tree/${encodeURIComponent(ref)}`;
   return `<!doctype html>
 <html lang="${lang.code}">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self'; img-src 'self' data:; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <title>${escapeHtml(page === 'index' ? site.title : `${title} — ${site.title}`)}</title>
 <link rel="stylesheet" href="${root}style.css">
 <link rel="icon" href="${root}favicon.svg" type="image/svg+xml">
+<script src="${root}theme.js"></script>
 </head>
 <body>
 <header class="top">
 <a class="brand" href="${root}${prefix(lang)}index.html" aria-label="${escapeHtml(site.title)}">${LOGO_MARK}<span class="brand-name">mydevil<span class="brand-accent">-deploy</span></span></a>
 <span class="unofficial" title="${escapeHtml(t.unofficial)}">${escapeHtml(t.label)}</span>
 <nav class="lang" aria-label="Language">${switcher}</nav>
+<button class="theme-toggle" type="button" aria-pressed="false" aria-label="${escapeHtml(t.theme)}" title="${escapeHtml(t.theme)}" hidden>${THEME_ICONS}</button>
+<a class="github" href="${escapeHtml(repoUrl)}" title="${escapeHtml(t.github)}" aria-label="${escapeHtml(t.github)}">${GITHUB_MARK}<span class="github-label">GitHub</span></a>
 </header>
 <div class="layout">
 <nav class="sidebar" aria-label="Documentation">
-<ul>
 ${nav}
-</ul>
 </nav>
 <main class="markdown-body">
 ${body}
@@ -187,12 +204,29 @@ function parseArgs(argv) {
   return args;
 }
 
+/**
+ * A language of site.json with its pages flattened. The sidebar groups pages into `sections`
+ * ({ title, pages }; a section without a title, such as the home page, has no heading).
+ */
+function sitePages(lang) {
+  if (!Array.isArray(lang.sections) || lang.sections.length === 0) throw new Error(`site.json: ${lang.code} has no sections`);
+  for (const s of lang.sections) {
+    if (typeof s.title !== 'string' || !Array.isArray(s.pages) || s.pages.length === 0) {
+      throw new Error(`site.json: invalid section ${JSON.stringify(s.title)} in ${lang.code}`);
+    }
+  }
+  const pages = lang.sections.flatMap((s) => s.pages);
+  const dup = pages.find((p, i) => pages.indexOf(p) !== i);
+  if (dup) throw new Error(`site.json: page ${dup} is listed twice in ${lang.code}`);
+  return { ...lang, pages };
+}
+
 async function build({ docsDir, outDir, ref, apiUrl, token, log = () => {} }) {
   const site = JSON.parse(fs.readFileSync(path.join(docsDir, 'site.json'), 'utf8'));
   if (!/^[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+$/.test(site.repository || '')) throw new Error('site.json: invalid repository');
   if (fs.existsSync(outDir) && fs.readdirSync(outDir).length > 0) throw new Error(`Output directory is not empty: ${outDir}`);
 
-  const langs = site.languages.map((l) => ({ ...l, titles: {} }));
+  const langs = site.languages.map(sitePages).map((l) => ({ ...l, titles: {} }));
   const pages = new Set();
   for (const l of langs) {
     if (!/^[a-z]{2}$/.test(l.code) || !/^([a-z]{2})?$/.test(l.dir)) throw new Error(`site.json: invalid language ${l.code}`);
@@ -226,7 +260,9 @@ async function build({ docsDir, outDir, ref, apiUrl, token, log = () => {} }) {
     fs.writeFileSync(out, layout({ lang, langs, site, page, title: lang.titles[page], body: html, ref, pageFile: file }));
   }
 
-  fs.copyFileSync(path.join(import.meta.dirname, 'docs-assets', 'style.css'), path.join(outDir, 'style.css'));
+  for (const asset of ['style.css', 'theme.js']) {
+    fs.copyFileSync(path.join(import.meta.dirname, 'docs-assets', asset), path.join(outDir, asset));
+  }
   fs.copyFileSync(path.join(import.meta.dirname, '..', 'docs', 'assets', 'favicon.svg'), path.join(outDir, 'favicon.svg'));
   // The config file schema, at the address its $id and the docs give (https://<site>/schema/v1.json).
   fs.mkdirSync(path.join(outDir, 'schema'));
@@ -236,7 +272,7 @@ async function build({ docsDir, outDir, ref, apiUrl, token, log = () => {} }) {
   // 404 page: absolute links, it can be served from any path.
   fs.writeFileSync(
     path.join(outDir, '404.html'),
-    layout({ lang: en, langs: [en], site, page: '', title: t.notFound, ref, pageFile: '404.md', body: `<h1>${escapeHtml(t.notFound)}</h1>\n<p><a href="/">${escapeHtml(t.back)}</a></p>` }).replace(/href="(?!\/|https?:|#)/g, 'href="/'),
+    layout({ lang: en, langs: [en], site, page: '', title: t.notFound, ref, pageFile: '404.md', body: `<h1>${escapeHtml(t.notFound)}</h1>\n<p><a href="/">${escapeHtml(t.back)}</a></p>` }).replace(/(href|src)="(?!\/|https?:|#)/g, '$1="/'),
   );
   fs.writeFileSync(path.join(outDir, 'version.txt'), `${ref}\n`);
   return { pages: sources.size };
@@ -260,4 +296,4 @@ if (import.meta.main) {
   });
 }
 
-export { slug, addHeadingIds, rewriteLinks, postProcess, escapeHtml, build };
+export { slug, addHeadingIds, rewriteLinks, postProcess, escapeHtml, sitePages, build };

@@ -52,8 +52,8 @@ not need to run them locally. Nothing here connects to a real MyDevil server.
 
 - **Two languages:** `README.md` ↔ `README.pl.md`, `docs/*.md` ↔ `docs/pl/*.md`. A change to one needs the same
   change in the other, in the same commit. The Polish docs are natural Polish, not a word-for-word translation.
-- Every page is listed in `docs/site.json`, with the same list for both languages; `test/docs.test.js` checks
-  links and anchors.
+- Every page is listed in a section of `docs/site.json` (the sections are the site's menu), with the same
+  sections and pages for both languages; `test/docs.test.js` checks that, and links and anchors.
 - `CHANGELOG.md` and `SECURITY.md` are in English only. Before 1.0, a change of a setting name, a default, the
   order of the steps, an error code, the config file schema or the `--json` output goes under **Breaking**.
 

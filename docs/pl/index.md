@@ -62,22 +62,44 @@ zarówno w akcji, jak i w paczce npm.
 
 ## Dokumentacja
 
+Strony są pogrupowane tak samo jak menu [strony z dokumentacją](https://mydevil-deploy.hebda.dev/pl/index.html).
+
+### Pierwsze kroki
+
 | Strona | Co zawiera |
 |---|---|
 | [Szybki start](getting-started.md) | klucz do deployu, klucz hosta, sekrety i pierwszy workflow |
+| [Presety](presets.md) | gotowe ustawienia dla Laravela, WordPressa, Django, Node.js, PHP i stron statycznych |
+| [Platformy CI](ci.md) | GitHub Actions, GitLab CI, Forgejo/Gitea Actions i Bitbucket Pipelines |
 | [Deploy przy GitHub Release](releases.md) | build i deploy w osobnych jobach, tagi wydań, rollback |
+
+### Funkcje
+
+| Strona | Co zawiera |
+|---|---|
 | [Deploy atomowy](atomic.md) | wydania prawie bez przestoju w `<target>.releases` |
 | [Rollback](rollback.md) | przywrócenie wcześniejszego wydania z CLI albo z workflow |
 | [Migracje bazy danych](migrations.md) | migracje z automatyczną kopią MySQL/PostgreSQL |
-| [Parametry](inputs.md) | wszystkie inputy i outputy, kolejność kroków, ograniczenia |
-| [Narzędzie wiersza poleceń](cli.md) | deploy przez `npx` z własnego komputera albo innego CI, z tą samą walidacją |
-| [Plik konfiguracyjny](config.md) | jeden plik JSON ze środowiskami, schematem dla edytorów i źródłem każdej wartości |
-| [Presety](presets.md) | gotowe ustawienia dla Laravela, WordPressa, Django, Node.js, PHP i stron statycznych |
-| [Platformy CI](ci.md) | GitHub Actions, GitLab CI, Forgejo/Gitea Actions i Bitbucket Pipelines |
 | [Sprawdzanie](doctor.md) | `check` i `doctor`: ustawienia, wersje i serwer przed deployem |
 | [Model bezpieczeństwa](security.md) | co gwarantuje narzędzie i jak utwardzić klucz do deployu |
-| [Strona dokumentacji](docs-site.md) | jak ta strona jest budowana i wdrażana samą akcją |
+
+### Dokumentacja techniczna
+
+| Strona | Co zawiera |
+|---|---|
+| [Parametry](inputs.md) | wszystkie inputy i outputy, kolejność kroków, ograniczenia |
+| [Plik konfiguracyjny](config.md) | jeden plik JSON ze środowiskami, schematem dla edytorów i źródłem każdej wartości |
+| [Narzędzie wiersza poleceń](cli.md) | deploy przez `npx` z własnego komputera albo innego CI, z tą samą walidacją |
+| [Kroki wdrożenia](steps.md) | kroki każdego wdrożenia po kolei i kiedy który jest pomijany |
+| [Kody błędów](errors.md) | każdy kod `MDD-xxx`: co poszło nie tak i jak to naprawić |
+
+### Projekt
+
+| Strona | Co zawiera |
+|---|---|
+| [Architektura](architecture.md) | jak podzielony jest kod i gdzie przebiegają granice zaufania |
 | [Rozwój](development.md) | testy, testy integracyjne i sprawdzanie wycieków w logach |
+| [Strona dokumentacji](docs-site.md) | jak ta strona jest budowana i wdrażana samą akcją |
 
 ## Wsparcie projektu
 

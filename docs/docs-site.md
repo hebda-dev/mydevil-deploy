@@ -26,11 +26,15 @@ scripts/build-docs.js  ◄── checked out at the ── uses: hebda-dev/mydev
   and footnote links would not work, so the docs use neither. The script adds heading anchors, rewrites
   links between pages to `.html` and points links to other repository files at GitHub. A link to a page that
   is not in [`docs/site.json`](https://github.com/hebda-dev/mydevil-deploy/blob/main/docs/site.json) fails
-  the build.
+  the build. `site.json` also groups the pages into the sections of the menu (Getting started, Features,
+  Reference, Project), the same for both languages, and every page links to the repository on GitHub.
 - **No secrets in the build.** The build job has no environment and only `contents: read`. The deploy job
   gets the key, downloads the built site and runs nothing but this action
   (see [Hardening the deploy key](security.md#hardening-the-deploy-key)).
-- **Static pages with a strict CSP.** No scripts, external fonts or trackers. Pages work without JavaScript.
+- **Static pages with a strict CSP.** No external fonts, trackers or third-party code. The only script is the
+  site's own `theme.js` for the light/dark switch (`script-src 'self'`, nothing inline), which remembers the
+  choice in the browser's `localStorage`. Pages work without JavaScript: the switch is then hidden and the
+  site follows the system setting.
 
 ## Why a separate repository
 
