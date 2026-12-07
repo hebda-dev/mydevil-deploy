@@ -160,6 +160,9 @@ test('init with the server: two environments on two accounts of one server, each
     assert.match(ghArgs, /^secret set MYDEVIL_SSH_KEY --env production$/m);
     assert.match(ghArgs, /^secret set MYDEVIL_SSH_KEY --env staging$/m);
     assert.deepEqual(fs.readdirSync(d.temp), [], 'the key directories are removed');
+    // doctor at the end: every environment over its own account.
+    assert.match(r.stdout, /^Checks \(doctor\):\nEnvironment production:\n/m);
+    assert.match(r.stdout, /^Environment staging:\n(?:.*\n)*?\[ OK \] ssh {6}Connected to s1\.mydevil\.net as stage;/m);
   } finally {
     fs.rmSync(d.root, { recursive: true, force: true });
   }

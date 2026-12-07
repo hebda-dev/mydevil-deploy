@@ -214,7 +214,8 @@ async function readServer({ host, username, run, say, lang }) {
  * @param {{
  *   input: NodeJS.ReadableStream, output: NodeJS.WritableStream, cwd: string, file: string, force: boolean,
  *   interactive: boolean, dryRun: boolean, flags: InitFlags, lang: import('./messages.js').Lang, version: string,
- *   validate: (file: string, env: string) => void, run?: Run, doctor?: (file: string, env: string) => Promise<string>,
+ *   validate: (file: string, env: string) => void, run?: Run,
+ *   doctor?: (file: string, env: string, opts?: { workflows?: boolean }) => Promise<string>,
  *   today?: Date, home?: string,
  * }} opts
  * @returns {Promise<string[]>}
@@ -531,9 +532,13 @@ async function runInit({ input, output, cwd, file, force, interactive, dryRun, f
       ...(written.length ? [t(lang, 'init.next.commit', { files: written.join(' ') })] : []),
     ];
     if (doctor && envs[0].remote) {
+      // Every environment, each over its own account; the CI files only once.
       say(t(lang, 'init.doctor'));
-      say((await doctor(out, env)).trimEnd());
-      say();
+      for (const [i, e] of envs.entries()) {
+        if (envs.length > 1) say(t(lang, 'checks.env', { env: e.name }));
+        say((await doctor(out, e.name, { workflows: i === 0 })).trimEnd());
+        say();
+      }
     }
     say(t(lang, 'init.next'));
     [...new Set(steps)].forEach((s, i) => say(`  ${i + 1}. ${s}`));

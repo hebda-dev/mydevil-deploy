@@ -23,6 +23,12 @@ npx --yes mydevil-deploy@0.1.2 doctor --env production
 Each finding is `OK`, a warning or an error, with an [error code](errors.md) where one applies and one sentence
 on how to fix it. The exit code is 1 when there is an error and 0 otherwise, so warnings never fail a job.
 
+**Several environments.** Without `--env`, when the config file has several environments, both commands check
+them one after the other, each with its own settings and, for `doctor`, over its own account. The CI files of the
+project are checked once. Each environment gets its findings and summary under `Environment <name>:`, and a last
+line adds them up; the exit code is 1 when any environment has an error. `--env` checks one environment, as
+before. A deployment, `releases`, `rollback` and `unlock` still need `--env`.
+
 ## `check`: without connecting
 
 `check` needs no key and no network, so it can run anywhere, e.g. in a pull request:
@@ -55,5 +61,6 @@ on how to fix it. The exit code is 1 when there is an error and 0 otherwise, so 
 ## Language and JSON
 
 The findings are in English, or in Polish when your locale is Polish (`LANG=pl_PL.UTF-8`); `--lang en` or
-`--lang pl` chooses. Error codes stay the same in both. With `--json`, the command prints one JSON object
-instead: `{ "type": "doctor", "findings": [{ "status", "check", "code", "message", "fix" }], "summary": { … } }`.
+`--lang pl` chooses. Error codes stay the same in both. With `--json`, the command prints one JSON object per
+environment instead, one per line: `{ "type": "doctor", "env": "production", "findings": [{ "status", "check",
+"code", "message", "fix" }], "summary": { … } }`. `env` is left out when the file has no environments.

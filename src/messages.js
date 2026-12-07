@@ -10,6 +10,11 @@ const MESSAGES = Object.freeze({
     en: '{ok} ok, {warning} warning(s), {error} error(s)',
     pl: '{ok} ok, ostrzeżenia: {warning}, błędy: {error}',
   },
+  'summary.all': {
+    en: 'All environments ({envs}): {ok} ok, {warning} warning(s), {error} error(s)',
+    pl: 'Wszystkie środowiska ({envs}): {ok} ok, ostrzeżenia: {warning}, błędy: {error}',
+  },
+  'checks.env': { en: 'Environment {env}:', pl: 'Środowisko {env}:' },
   'config.ok': { en: 'Settings from {where} are valid', pl: 'Ustawienia z {where} są poprawne' },
   'preset.ok': { en: 'Preset {id} is the newest version', pl: 'Preset {id} to najnowsza wersja' },
   'preset.newer': { en: 'Preset {id}: a newer version, {newest}, is available', pl: 'Preset {id}: jest nowsza wersja, {newest}' },

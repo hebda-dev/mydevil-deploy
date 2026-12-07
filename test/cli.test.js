@@ -557,3 +557,59 @@ test('CLI check and doctor: findings in English or Polish, JSON, exit code 1 onl
   }
 });
 
+test('CLI check and doctor without --env: every environment of the file, each over its own settings', { skip: !hasRsync }, () => {
+  const d = setup();
+  try {
+    fs.writeFileSync(path.join(d.bin, 'devil'), `#!/bin/sh\ncat "$HOME/www-list.txt"\n`, { mode: 0o755 });
+    fs.writeFileSync(path.join(d.remote, 'www-list.txt'), [
+      'Nazwa domeny                           Typ      Katalog / Adres docelowy', '',
+      ...['example.com', 'other.com'].map((dom) => `${dom.padEnd(39)}${'nodejs'.padEnd(9)}/usr/home/login/domains/${dom}`), '',
+    ].join('\n'));
+    for (const b of ['node24', 'npm24', 'npx24']) fs.writeFileSync(path.join(d.bin, b), '#!/bin/sh\n', { mode: 0o755 });
+    // A workflow with a tag: one warning for the project, not one per environment.
+    fs.mkdirSync(path.join(d.project, '.github', 'workflows'));
+    fs.writeFileSync(path.join(d.project, '.github', 'workflows', 'deploy.yml'), 'jobs:\n  d:\n    steps:\n      - uses: hebda-dev/mydevil-deploy@v0.1.2\n');
+    const cfg = path.join(d.project, 'mydevil-deploy.json');
+    fs.writeFileSync(cfg, JSON.stringify({
+      preset: 'node@1', host: 's1.mydevil.net', username: 'login', known_hosts: KNOWN_HOSTS,
+      environments: { production: { domain: 'example.com' }, staging: { domain: 'missing.example.com' } },
+    }));
+
+    const check = cli(d, ['check', '-c', cfg]);
+    assert.equal(check.status, 0, check.stdout + check.stderr);
+    assert.match(check.stdout, /^Environment production:\n\[ OK \] config   Settings from .*mydevil-deploy\.json, production are valid$/m);
+    assert.match(check.stdout, /^\nEnvironment staging:\n\[ OK \] config   Settings from .*mydevil-deploy\.json, staging are valid$/m);
+    assert.equal(check.stdout.match(/^\[WARN\] workflow /gm).length, 1);
+    assert.match(check.stdout, /\n\nAll environments \(production, staging\): \d+ ok, 1 warning\(s\), 0 error\(s\)\n$/);
+    assert.equal(fs.existsSync(d.log), false, 'check never connects');
+
+    // doctor: an error in one environment fails the command; each environment connects.
+    const doc = cli(d, ['doctor', '-c', cfg]);
+    assert.equal(doc.status, 1, doc.stdout + doc.stderr);
+    assert.match(doc.stdout, /^\[ OK \] site     Website example\.com: type nodejs/m);
+    assert.match(doc.stdout, /^Environment staging:\n(?:.*\n)*?\[FAIL\] site     MDD-405: No website missing\.example\.com on this account/m);
+    assert.equal(fs.readFileSync(d.log, 'utf8').trim().split('\n').filter((l) => l.includes('login@s1.mydevil.net')).length > 1, true);
+    assert.match(cli(d, ['doctor', '-c', cfg, '--lang', 'pl']).stdout, /^Środowisko production:$/m);
+    // One private temporary directory per environment (known_hosts, and the key in CI mode): none is left.
+    assert.deepEqual(fs.readdirSync(d.temp), []);
+    const ci = cli(d, ['doctor', '-c', cfg], { MYDEVIL_SSH_KEY: FAKE_KEY });
+    assert.match(ci.stdout, /^Environment staging:$/m, ci.stderr);
+    assert.equal(fs.readFileSync(d.log, 'utf8').split('\n').filter((l) => / -i \S+id_deploy /.test(l)).length > 1, true, 'a key file for each environment');
+    assert.deepEqual(fs.readdirSync(d.temp), [], 'no key is left on disk');
+
+    // --env: one environment, as before; --json: one object per environment, with env.
+    const one = cli(d, ['doctor', '-c', cfg, '--env', 'production']);
+    assert.equal(one.status, 0, one.stdout + one.stderr);
+    assert.doesNotMatch(one.stdout, /Environment |All environments/);
+    const json = cli(d, ['doctor', '-c', cfg, '--json']);
+    assert.equal(json.status, 1);
+    const lines = json.stdout.trim().split('\n').map((l) => JSON.parse(l));
+    assert.deepEqual(lines.map((l) => [l.type, l.env]), [['doctor', 'production'], ['doctor', 'staging']]);
+    assert.equal(lines[0].summary.error, 0);
+    assert.equal(lines[1].summary.error, 1);
+    assert.equal(JSON.parse(cli(d, ['check', '-c', cfg, '--env', 'staging', '--json']).stdout).env, 'staging');
+  } finally {
+    fs.rmSync(d.root, { recursive: true, force: true });
+  }
+});
+

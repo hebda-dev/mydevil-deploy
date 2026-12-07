@@ -15,10 +15,10 @@ import { configHidePatterns } from '../src/rsync.js';
 import { stepLogger } from '../src/steps.js';
 import { jsonLines } from '../src/report.js';
 import { HELP, parseCommandLine, resolveArgs, accessor, localFile } from '../src/cli.js';
-import { DEFAULT_CONFIG_FILE, describeSettings, presetInfo, resolveSettings } from '../src/config.js';
+import { DEFAULT_CONFIG_FILE, describeSettings, presetInfo, readConfigFile, resolveSettings } from '../src/config.js';
 import { runInit } from '../src/init.js';
 import { offlineChecks, remoteChecks, countFindings, formatFindings } from '../src/doctor.js';
-import { chooseLang } from '../src/messages.js';
+import { chooseLang, t } from '../src/messages.js';
 import { MddError } from '../src/errors.js';
 import { exportGitSource } from '../src/git.js';
 
@@ -33,7 +33,9 @@ const say = JSON_MODE ? (/** @type {string} */ msg) => process.stderr.write(`${m
 // may save, and ::add-mask:: carries the key itself.
 const commandStream = JSON_MODE ? process.stderr : process.stdout;
 
-let tmpDir = null;
+/** Private temporary directories (key, known_hosts): one per connection setup, since check and doctor without --env
+ * set up one per environment. All are removed by cleanup(), also on cancellation. */
+const tmpDirs = [];
 /** The commit exported for --source-git (removed at the end and on cancellation). */
 let gitDir = null;
 let currentChild = null;
@@ -45,10 +47,7 @@ function cleanup() {
     fs.rmSync(gitDir, { recursive: true, force: true });
     gitDir = null;
   }
-  if (tmpDir) {
-    fs.rmSync(tmpDir, { recursive: true, force: true });
-    tmpDir = null;
-  }
+  while (tmpDirs.length > 0) fs.rmSync(tmpDirs.pop(), { recursive: true, force: true });
 }
 
 function fail(msg, code = '') {
@@ -126,8 +125,8 @@ async function init(argv) {
     lang,
     // ssh and ssh-keygen with the user's own setup (agent, ~/.ssh/config, known_hosts); output is read, not shown.
     run: (cmd, cmdArgs, opts = {}) => runProcess(cmd, cmdArgs, { ...opts, agent: true }),
-    doctor: async (file, env) => {
-      const { findings, resolved, cfg } = offlineChecks({ load: () => loadSettings({ config: file, env }), where: file, cwd: process.cwd(), today: new Date(), lang });
+    doctor: async (file, env, { workflows = true } = {}) => {
+      const { findings, resolved, cfg } = offlineChecks({ load: () => loadSettings({ config: file, env }), where: file, cwd: process.cwd(), today: new Date(), lang, workflows });
       if (resolved && cfg) findings.push(...(await doctorRemote(cfg, resolved, {}, lang)));
       return formatFindings(findings, lang);
     },
@@ -238,7 +237,7 @@ async function main() {
 
 /**
  * The ssh options of this run (CI mode with MYDEVIL_SSH_KEY, or the local ssh setup) and a process runner that
- * follows the output mode. Temporary key files go into tmpDir, removed by cleanup().
+ * follows the output mode. Temporary key files go into a directory of tmpDirs, removed by cleanup().
  */
 function sshSetup(cfg, args, settings) {
   // known_hosts from the config file pins the host key; --known-hosts and MYDEVIL_KNOWN_HOSTS override it.
@@ -256,7 +255,8 @@ function sshSetup(cfg, args, settings) {
       : process.env.MYDEVIL_KNOWN_HOSTS || fileKnownHosts;
     if (!knownHostsText) throw new MddError('MDD-119', 'MYDEVIL_SSH_KEY requires MYDEVIL_KNOWN_HOSTS, --known-hosts or known_hosts in the config file');
     const knownHosts = normalizeKnownHosts(knownHostsText);
-    tmpDir = writeKeyFiles(os.tmpdir(), { privateKey, knownHosts });
+    const tmpDir = writeKeyFiles(os.tmpdir(), { privateKey, knownHosts });
+    tmpDirs.push(tmpDir);
     sshOpts = sshOptions({
       keyFile: path.join(tmpDir, 'id_deploy'),
       knownHostsFile: path.join(tmpDir, 'known_hosts'),
@@ -310,23 +310,48 @@ async function doctorRemote(cfg, resolved, args, lang) {
 }
 
 /**
+ * The environments of a config file, for check and doctor without --env; none when the file cannot be read (the
+ * check of the settings then reports why).
+ */
+function fileEnvironments(file) {
+  try {
+    const envs = readConfigFile(file).environments;
+    return envs && typeof envs === 'object' && !Array.isArray(envs) ? Object.keys(envs) : [];
+  } catch {
+    return [];
+  }
+}
+
+/**
  * mydevil-deploy check / doctor: findings as text (or one JSON object with --json); exit code 1 on an error.
+ * Without --env, a config file with several environments is checked environment by environment (M11), each over
+ * its own account; the CI files of the project only once. Deploy, rollback and unlock still need --env.
  */
 async function checks(sub, args) {
   if (args.lang !== undefined && args.lang !== 'en' && args.lang !== 'pl') throw new MddError('MDD-118', `--lang must be en or pl, not "${args.lang}"`);
   const lang = chooseLang(typeof args.lang === 'string' ? args.lang : undefined, process.env);
   const where = typeof args.config === 'string' ? args.config : 'the command line';
-  const { findings, resolved, cfg } = offlineChecks({ load: () => loadSettings(args), where, cwd: process.cwd(), today: new Date(), lang });
-  if (sub === 'doctor' && resolved && cfg) findings.push(...(await doctorRemote(cfg, resolved, args, lang)));
-  const counts = countFindings(findings);
-  if (JSON_MODE) emitJson({ type: sub, lang, findings, summary: counts });
-  else process.stdout.write(formatFindings(findings, lang));
-  if (counts.error > 0) process.exitCode = 1;
+  const all = typeof args.env !== 'string' && typeof args.config === 'string' ? fileEnvironments(args.config) : [];
+  const runs = all.length > 1 ? all : [typeof args.env === 'string' ? args.env : undefined];
+  const total = { ok: 0, warning: 0, error: 0 };
+  for (const [i, env] of runs.entries()) {
+    const a = env === undefined ? args : { ...args, env };
+    const { findings, resolved, cfg } = offlineChecks({ load: () => loadSettings(a), where, cwd: process.cwd(), today: new Date(), lang, workflows: i === 0 });
+    if (sub === 'doctor' && resolved && cfg) findings.push(...(await doctorRemote(cfg, resolved, a, lang)));
+    const counts = countFindings(findings);
+    for (const k of /** @type {const} */ (['ok', 'warning', 'error'])) total[k] += counts[k];
+    const name = env ?? resolved?.env ?? '';
+    if (JSON_MODE) emitJson({ type: sub, ...(name ? { env: name } : {}), lang, findings, summary: counts });
+    else process.stdout.write(`${runs.length > 1 ? `${i > 0 ? '\n' : ''}${t(lang, 'checks.env', { env: name })}\n` : ''}${formatFindings(findings, lang)}`);
+  }
+  if (runs.length > 1 && !JSON_MODE) process.stdout.write(`\n${t(lang, 'summary.all', { envs: runs.join(', '), ...total })}\n`);
+  if (total.error > 0) process.exitCode = 1;
 }
 
 /** Writes known_hosts from the config file into a private temporary file for ssh (removed by cleanup). */
 function writeKnownHosts(text) {
-  tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'mydevil-deploy-'));
+  const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'mydevil-deploy-'));
+  tmpDirs.push(tmpDir);
   fs.chmodSync(tmpDir, 0o700);
   const file = path.join(tmpDir, 'known_hosts');
   fs.writeFileSync(file, text.endsWith('\n') ? text : `${text}\n`, { mode: 0o600, flag: 'wx' });

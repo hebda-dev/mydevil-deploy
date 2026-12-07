@@ -24,6 +24,12 @@ Każdy wynik to `OK`, ostrzeżenie albo błąd, z [kodem błędu](errors.md) tam
 tym, jak to naprawić. Kod wyjścia to 1, gdy jest błąd, a w przeciwnym razie 0, więc ostrzeżenia nigdy nie
 przerywają joba. Opisy błędów z kodem są po angielsku, wskazówki po polsku.
 
+**Kilka środowisk.** Bez `--env`, gdy plik konfiguracyjny ma kilka środowisk, oba polecenia sprawdzają je po
+kolei, każde z jego ustawieniami, a `doctor` przez połączenie z jego kontem. Pliki CI projektu są sprawdzane raz.
+Każde środowisko dostaje swoje wyniki i podsumowanie pod `Środowisko <nazwa>:`, a ostatnia linia je sumuje; kod
+wyjścia to 1, gdy błąd jest w którymkolwiek środowisku. `--env` sprawdza jedno środowisko, jak dotąd. Deploy,
+`releases`, `rollback` i `unlock` nadal wymagają `--env`.
+
 ## `check`: bez łączenia
 
 `check` nie potrzebuje klucza ani sieci, więc może działać wszędzie, np. w pull requeście:
@@ -57,4 +63,5 @@ albo `MYDEVIL_SSH_KEY` w CI) i tylko czyta:
 
 Wyniki są po angielsku albo po polsku, gdy locale jest polskie (`LANG=pl_PL.UTF-8`); `--lang en` albo
 `--lang pl` wybiera język. Kody błędów są w obu takie same. Z `--json` polecenie wypisuje zamiast tego jeden
-obiekt JSON: `{ "type": "doctor", "findings": [{ "status", "check", "code", "message", "fix" }], "summary": { … } }`.
+obiekt JSON na każde środowisko, po jednym w linii: `{ "type": "doctor", "env": "production", "findings": [{
+"status", "check", "code", "message", "fix" }], "summary": { … } }`. Pola `env` nie ma, gdy plik nie ma środowisk.

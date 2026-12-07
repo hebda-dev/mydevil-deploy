@@ -21,6 +21,10 @@ contract. A published preset version (for example `laravel@1`) never changes, al
   these files. Without questions, `--account <env>=login@server` (repeated) sets the account of one environment
   ([MDD-606](docs/errors.md#mdd-606)). One account for all environments stays at the top level of the file;
   different ones go into the environments, each with its own host key and deploy key.
+- **`check` and `doctor` without `--env`** go through every environment of the config file instead of stopping
+  with [MDD-129](docs/errors.md#mdd-129): each with its own settings and, for `doctor`, over its own account. The CI
+  files are checked once, and a last line adds up the findings. With `--json`, one object per environment, each
+  with `env` (also with `--env`). `init` ends with `doctor` for every environment.
 
 ### Changed
 

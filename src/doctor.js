@@ -52,12 +52,13 @@ function errorFinding(check, err, lang) {
 
 /**
  * The checks that need neither the network nor a key. `load` resolves and validates the settings (it throws an
- * MddError for invalid ones); the other checks need them, so they run only when it succeeds.
+ * MddError for invalid ones); the other checks need them, so they run only when it succeeds. `workflows: false`
+ * leaves out the CI files of the project, already checked for an earlier environment.
  *
- * @param {{ load: () => { resolved: Resolved, cfg: any }, where: string, cwd: string, today: Date, lang: Lang }} opts
+ * @param {{ load: () => { resolved: Resolved, cfg: any }, where: string, cwd: string, today: Date, lang: Lang, workflows?: boolean }} opts
  * @returns {{ findings: Finding[], resolved: Resolved | null, cfg: any }}
  */
-function offlineChecks({ load, where, cwd, today, lang }) {
+function offlineChecks({ load, where, cwd, today, lang, workflows = true }) {
   /** @type {Finding[]} */
   const findings = [];
   let loaded;
@@ -81,7 +82,7 @@ function offlineChecks({ load, where, cwd, today, lang }) {
 
   findings.push(...composerLockFindings(resolved, cwd, lang));
   for (const [name, version] of Object.entries(resolved.runtime)) findings.push(runtimeFinding(name, version, today, lang));
-  findings.push(...workflowFindings(cwd, lang));
+  if (workflows) findings.push(...workflowFindings(cwd, lang));
   return { findings, resolved, cfg };
 }
 
