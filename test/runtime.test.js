@@ -33,8 +33,9 @@ test('data/mydevil-facts.json: verified public facts, each default among its ver
   }
   // Every placeholder needs a runtime the facts know.
   for (const p of Object.values(PLACEHOLDERS)) assert.ok(p.runtime in f.runtimes, p.runtime);
-  // Public data only: nothing that looks like a login, a server number or a home directory.
-  assert.doesNotMatch(JSON.stringify(f), /\bs\d+\.mydevil|\/usr\/home\/|\/home\//);
+  // Public data only: nothing that looks like a login, a server number or a home directory (server names of the
+  // brands are a pattern, s{n}.mydevil.net, see test/brand.test.js).
+  assert.doesNotMatch(JSON.stringify(f), /\bs\d+\.(mydevil|small|hostuno)|\/usr\/home\/|\/home\//);
 });
 
 test('validateRuntime: known runtimes, quoted versions that exist on MyDevil', () => {

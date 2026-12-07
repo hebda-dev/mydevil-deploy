@@ -35,6 +35,7 @@ wdrożenia są wszędzie takie same.
 | `src/doctor.js` | `check` i `doctor` | niczego nie zmienia: sprawdzenia ustawień bez sieci, potem tylko polecenia czytające na serwerze (skrypty z `src/remote/doctor.js` i strażnika); każdy wynik ma status, opcjonalny kod błędu i wskazówkę |
 | `src/messages.js` | teksty `check` i `doctor` po angielsku i po polsku | te same `{nazwy}` w obu językach (sprawdzane testem); kody błędów zostają po angielsku |
 | `src/runtime.js` | `runtime` i placeholdery w poleceniach | wersje sprawdzane z `data/mydevil-facts.json` (publiczne fakty w paczce) przed połączeniem; placeholdery to stałe ścieżki bezwzględne, nieznany placeholder to błąd |
+| `src/brand.js` | marka serwera (MyDevil, SMALL.PL, hostUNO) | rozpoznawana tylko z domeny `host` (bez osobnego ustawienia), według rejestru w `data/mydevil-facts.json`; nieznany host zostaje bez marki i działa jak dotąd, bez zgadywania |
 | `src/schema.js` | JSON Schema pliku konfiguracyjnego | generowany z rejestru; `schema/v1.json` jest z nim porównywany |
 | `src/settings.js` | lista ustawień | każde ustawienie raz: parametr akcji, opcja CLI, krótkie opisy; `action.yml`, `--help` i dokumentacja są z nim porównywane |
 | `src/git.js` | `source_git`: zatwierdzony stan źródła | `git archive` do nowego katalogu tymczasowego `0700`, usuwanego na końcu i po anulowaniu; `git` i `tar` bez powłoki; niezatwierdzone zmiany w śledzonych plikach zatrzymują deploy |

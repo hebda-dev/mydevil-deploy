@@ -19,5 +19,38 @@
       "versions": ["2.7", "3.8", "3.9", "3.10", "3.11", "3.12", "3.13", "3.14", "3.15"],
       "eol": { "2.7": "2020-01-01", "3.8": "2024-10-07", "3.9": "2025-10-31", "3.10": "2026-10-01", "3.11": "2027-10-31", "3.12": "2028-10-31", "3.13": "2029-10-31", "3.14": "2030-10-31", "3.15": "2031-10-31" }
     }
+  },
+  "brands_source": "the brands' websites and their public Fingerprint help pages, read 2026-12-07",
+  "brands": {
+    "mydevil": {
+      "name": "MyDevil",
+      "ssh_domains": ["mydevil.net"],
+      "servers": { "name": "s{n}.mydevil.net", "first": 0, "last": 99 },
+      "site": "https://www.mydevil.net/",
+      "help": "https://pomoc.mydevil.net/",
+      "signup": "https://www.mydevil.net/nasza-oferta/",
+      "referral": "https://www.mydevil.net/pp/50Z9OOPPVA",
+      "checked_on_account": "2026-12-01"
+    },
+    "small": {
+      "name": "SMALL.PL",
+      "ssh_domains": ["small.pl"],
+      "servers": { "name": "s{n}.small.pl", "first": 0, "last": 4 },
+      "site": "https://www.small.pl/",
+      "help": "https://pomoc.small.pl/",
+      "signup": "https://www.small.pl/#oferta",
+      "referral": null,
+      "checked_on_account": null
+    },
+    "hostuno": {
+      "name": "hostUNO",
+      "ssh_domains": ["hostuno.com"],
+      "servers": { "name": "s{n}.hostuno.com", "first": 0, "last": 2 },
+      "site": "https://www.hostuno.com/",
+      "help": "https://docs.hostuno.com/",
+      "signup": "https://www.hostuno.com/our-offer/",
+      "referral": null,
+      "checked_on_account": null
+    }
   }
 }

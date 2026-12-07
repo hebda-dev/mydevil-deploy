@@ -9,7 +9,10 @@ import { MddError } from './errors.js';
 
 /**
  * @typedef {{ default: string, versions: string[], eol: Record<string, string> }} RuntimeFacts
- * @typedef {{ verified: string, source: string, eol_source: string, bin_dir: string, runtimes: Record<string, RuntimeFacts> }} Facts
+ * @typedef {{ name: string, ssh_domains: string[], servers: { name: string, first: number, last: number },
+ *   site: string, help: string, signup: string, referral: string | null, checked_on_account: string | null }} BrandFacts
+ * @typedef {{ verified: string, source: string, eol_source: string, bin_dir: string, runtimes: Record<string, RuntimeFacts>,
+ *   brands_source: string, brands: Record<string, BrandFacts> }} Facts
  */
 
 /** @type {Facts | undefined} */
