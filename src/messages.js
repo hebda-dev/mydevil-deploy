@@ -109,10 +109,18 @@ const MESSAGES = Object.freeze({
   'init.detected.none': { en: 'nothing yet', pl: 'na razie nic' },
   'init.q.preset': { en: 'Kind of site (preset)', pl: 'Rodzaj strony (preset)' },
   'init.q.preset.help': { en: 'One of: {list}.', pl: 'Jeden z: {list}.' },
-  'init.q.server': { en: 'MyDevil account (login@server)', pl: 'Konto MyDevil (login@serwer)' },
+  'init.q.account': { en: 'Account of {env} (login@server)', pl: 'Konto środowiska {env} (login@serwer)' },
   'init.q.server.help': {
     en: 'Your login and server, e.g. login@s1.mydevil.net, or login@alias for a Host in ~/.ssh/config.',
     pl: 'Twój login i serwer, np. login@s1.mydevil.net, albo login@alias dla Host z ~/.ssh/config.',
+  },
+  'init.q.account.found': {
+    en: 'Found on this computer (type the number): {list}',
+    pl: 'Znalezione na tym komputerze (wpisz numer): {list}',
+  },
+  'init.q.account.servers': {
+    en: 'Servers in your known_hosts or ~/.ssh/config, without a login: {list}',
+    pl: 'Serwery z twojego known_hosts albo ~/.ssh/config, bez loginu: {list}',
   },
   'init.q.envs': { en: 'Environments', pl: 'Środowiska' },
   'init.q.envs.help': {
@@ -189,8 +197,8 @@ const MESSAGES = Object.freeze({
   'init.server.known': { en: 'Host key of {host} from your known_hosts: {type}', pl: 'Klucz hosta {host} z twojego known_hosts: {type}' },
   'init.changes': { en: 'Changes on the server:', pl: 'Zmiany na serwerze:' },
   'init.change.key': {
-    en: '  deploy key for {env}: a line in ~/.ssh/authorized_keys (restrict, expires {date}); the private key goes to {where}',
-    pl: '  klucz wdrożeniowy dla {env}: linia w ~/.ssh/authorized_keys (restrict, wygasa {date}); klucz prywatny trafia do {where}',
+    en: '  deploy key for {env}: a line in ~/.ssh/authorized_keys of {account} (restrict, expires {date}); the private key goes to {where}',
+    pl: '  klucz wdrożeniowy dla {env}: linia w ~/.ssh/authorized_keys konta {account} (restrict, wygasa {date}); klucz prywatny trafia do {where}',
   },
   'init.change.env': { en: '  create {file} (0600) for the production settings of {env}', pl: '  utwórz {file} (0600) na produkcyjne ustawienia {env}' },
   'init.change.openbasedir': {

@@ -104,8 +104,17 @@ npx --yes mydevil-deploy@0.1.2 init
 
 - **Detected:** the git platform (from the `origin` remote), the [preset](presets.md) (from the project's files),
   the package manager, the build script and the directory it writes to, and an existing `mydevil-deploy.json`.
-- **Asked:** the preset (the detected one is the default), the MyDevil account as `login@server`, the
-  environments (`production` by default) and the website of each, and the CI platform.
+- **Asked:** the preset (the detected one is the default), the environments (`production` by default), the
+  account as `login@server` and the website of each environment, and the CI platform.
+
+**Each environment can use its own account**, for example staging on a test account and production on the
+client's. The account of the environment before is the default answer. `init` offers the accounts it finds on this
+computer, to choose by number: those in an existing `mydevil-deploy.json` and the `Host` entries of `~/.ssh/config`
+(also from `Include`) whose server is a MyDevil server; the MyDevil servers in your `known_hosts`, hashed ones too,
+are listed without a login. It only reads these files, and nothing leaves your computer. An account shared by all
+environments goes to the top level of the file. When the accounts differ, each environment gets its own `host`,
+`username` and host key, and its deploy key goes to the `authorized_keys` of its own account. The file always
+holds the server itself, not a `~/.ssh/config` alias, so CI needs no `~/.ssh/config`.
 
 Between the questions it **reads the server** over your own ssh setup (agent, `~/.ssh/config`), changing
 nothing: the host key comes from your `known_hosts` (connect once with `ssh` first; `init` never runs
@@ -145,10 +154,19 @@ npx --yes mydevil-deploy@0.1.2 init --yes --preset laravel --host s1.mydevil.net
   --env production,staging --domain example.com,staging.example.com --ci github
 ```
 
+With an account per environment:
+
+```bash
+npx --yes mydevil-deploy@0.1.2 init --yes --preset laravel --env production,staging \
+  --domain example.com,staging.example.com --ci github \
+  --account production=client@s1.mydevil.net --account staging=login@s1.mydevil.net
+```
+
 | Flag | |
 |---|---|
 | `--preset <name>` | `laravel` (the newest version) or `laravel@1` |
-| `--host`, `--username` | the MyDevil account |
+| `--host`, `--username` | the account of every environment that has no `--account` |
+| `--account <env>=<login@server>` | the account of one environment (repeat it for each); only for environments in `--env` ([MDD-606](errors.md#mdd-606)) |
 | `--env <names>` | environments, comma-separated; the first deploys on every push, the others by hand |
 | `--domain <domains>` | the website of each environment, in the same order |
 | `--ci <platform>` | `github`, `gitlab`, `forgejo`, `bitbucket` or `none` (default: detected) |

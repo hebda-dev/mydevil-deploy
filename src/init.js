@@ -20,6 +20,7 @@ import { MddError, detailOf } from './errors.js';
 import { DEFAULT_CONFIG_FILE, readConfigFile } from './config.js';
 import { PRESETS, presetId } from './presets/index.js';
 import { detectProject, CI_PLATFORMS } from './init/detect.js';
+import { detectAccounts } from './init/accounts.js';
 import { SHA_PLACEHOLDER, configObject, ciFiles, codeownersLines } from './init/files.js';
 import { releaseRef } from './init/pins.js';
 import { t } from './messages.js';
@@ -136,6 +137,26 @@ function serverArg(v) {
   return { username: validateUsername(m[1]), host: validateSshHost(m[2], { allowAlias: true }) };
 }
 
+/**
+ * --account <env>=login@server, each for one of the environments init sets up.
+ *
+ * @param {string[]} list
+ * @param {string[]} envs
+ * @returns {Record<string, { username: string, host: string }>}
+ */
+function accountFlags(list, envs) {
+  /** @type {Record<string, { username: string, host: string }>} */
+  const out = {};
+  for (const v of list) {
+    const m = /^([^=\s]+)=(.*)$/.exec(v.trim());
+    if (!m) throw new MddError('MDD-602', `Write --account as <env>=login@server, e.g. production=login@s1.mydevil.net, not "${v}"`);
+    if (!envs.includes(m[1])) throw new MddError('MDD-606', `--account names ${m[1]}, but init sets up ${envs.join(', ')} (name the environments with --env)`);
+    if (out[m[1]]) throw new MddError('MDD-602', `--account ${m[1]}= is given twice`);
+    out[m[1]] = serverArg(m[2]);
+  }
+  return out;
+}
+
 /** @param {string} v @returns {string[]} */
 function envsArg(v) {
   const names = v.split(',').map((s) => s.trim()).filter(Boolean);
@@ -152,12 +173,14 @@ function ciArg(v) {
 
 /**
  * @typedef {{
- *   preset?: string, host?: string, username?: string, domain?: string, env?: string, ci?: string,
+ *   preset?: string, host?: string, username?: string, account?: string[], domain?: string, env?: string, ci?: string,
  *   noServer?: boolean, noDeployKey?: boolean, noOpenbasedir?: boolean, keyFile?: string,
  * }} InitFlags
  * @typedef {(cmd: string, args: string[], opts?: { capture?: boolean, input?: string }) => Promise<string>} Run
  * @typedef {{ hostname: string, port: string, knownLine: string, sites: import('./remote/devil.js').Site[],
  *   capture: (cmd: string, input?: string) => Promise<string> }} Remote
+ * @typedef {{ username: string, host: string }} Account
+ * @typedef {{ name: string, domain: string, account: Account, remote: Remote | null }} Env
  */
 
 /**
@@ -185,17 +208,18 @@ async function readServer({ host, username, run, say, lang }) {
  * Runs init. `interactive`: ask questions (a terminal, and no --yes). `validate(file, env)` must throw when the
  * CLI would reject the settings of that environment of the file. `run` runs local programs (ssh, ssh-keygen); with
  * it and without --no-server, init reads the server and offers the server changes. `doctor(file, env)` returns the
- * text of mydevil-deploy doctor. Returns the paths it wrote (none in a dry run).
+ * text of mydevil-deploy doctor. `home` holds the ~/.ssh whose accounts are offered in the questions. Returns the paths it
+ * wrote (none in a dry run).
  *
  * @param {{
  *   input: NodeJS.ReadableStream, output: NodeJS.WritableStream, cwd: string, file: string, force: boolean,
  *   interactive: boolean, dryRun: boolean, flags: InitFlags, lang: import('./messages.js').Lang, version: string,
  *   validate: (file: string, env: string) => void, run?: Run, doctor?: (file: string, env: string) => Promise<string>,
- *   today?: Date,
+ *   today?: Date, home?: string,
  * }} opts
  * @returns {Promise<string[]>}
  */
-async function runInit({ input, output, cwd, file, force, interactive, dryRun, flags, lang, version, validate, run, doctor, today = new Date() }) {
+async function runInit({ input, output, cwd, file, force, interactive, dryRun, flags, lang, version, validate, run, doctor, today = new Date(), home = os.homedir() }) {
   const p = createPrompter(input, output);
   const say = p.say;
   try {
@@ -225,8 +249,6 @@ async function runInit({ input, output, cwd, file, force, interactive, dryRun, f
     const firstEnv = flags.env?.split(',')[0]?.trim() || existingEnvs[0] || 'production';
     const defaults = {
       preset: flags.preset ? presetArg(flags.preset) : existing.preset || (detected.presets.length === 1 ? detected.presets[0] : ''),
-      server: flags.host && flags.username ? `${flags.username}@${flags.host}`
-        : existing.host && existing.username ? `${existing.username}@${existing.host}` : '',
       envs: flags.env || (existingEnvs.length ? existingEnvs.join(', ') : 'production'),
       ci: flags.ci ? ciArg(flags.ci) : detected.ci,
     };
@@ -235,34 +257,54 @@ async function runInit({ input, output, cwd, file, force, interactive, dryRun, f
     const flagEnvs = flags.env ? flags.env.split(',').map((e) => e.trim()) : [firstEnv];
     const domainOf = (/** @type {string} */ env) => flagDomains[flagEnvs.indexOf(env)] || existing.environments?.[env]?.domain || '';
 
-    // 1. The preset and the account.
+    // 1. The preset and the environments.
     let preset;
-    let account;
+    /** @type {string[]} */
+    let names;
     if (interactive) {
       const presetList = [...new Set(PRESETS.map((x) => x.name))].join(', ');
       preset = await p.ask({ title: t(lang, 'init.q.preset'), help: [t(lang, 'init.q.preset.help', { list: presetList })], def: defaults.preset, check: presetArg });
-      account = await p.ask({ title: t(lang, 'init.q.server'), help: [t(lang, 'init.q.server.help')], def: defaults.server, check: serverArg });
+      names = await p.ask({ title: t(lang, 'init.q.envs'), help: [t(lang, 'init.q.envs.help', { branch: detected.branch })], def: defaults.envs, check: envsArg });
     } else {
       preset = defaults.preset;
-      account = {
-        host: flags.host ? validateSshHost(flags.host, { allowAlias: true }) : existing.host ?? '',
-        username: flags.username ? validateUsername(flags.username) : existing.username ?? '',
-      };
-      const missing = [
-        !preset && `--preset (${detected.presets.length > 1 ? `detected several: ${detected.presets.join(', ')}` : 'nothing detected'})`,
-        !account.host && '--host',
-        !account.username && '--username',
-        envsArg(defaults.envs).some((e) => !domainOf(e)) && '--domain',
-      ].filter(Boolean);
-      if (missing.length > 0) throw new MddError('MDD-603', `init without questions needs: ${missing.join(', ')}`);
+      names = envsArg(defaults.envs);
     }
     const presetData = /** @type {any} */ (PRESETS.find((x) => presetId(x) === preset));
 
-    // 2. The server, read only.
-    /** @type {Remote | null} */
-    const remote = useServer ? await readServer({ host: account.host, username: account.username, run: /** @type {Run} */ (run), say, lang }) : null;
-    /** A domain must be a website of the account, of the preset's type. @param {string} v */
-    const checkDomain = (v) => {
+    // The account of each environment: --account <env>=…, then --host and --username, then the existing file (the
+    // environment's own, or the file's).
+    const flagAccounts = accountFlags(flags.account ?? [], names);
+    /** @param {string} env @returns {Account} */
+    const accountOf = (env) => {
+      const own = existing.environments?.[env] ?? {};
+      return flagAccounts[env] ?? {
+        host: flags.host ? validateSshHost(flags.host, { allowAlias: true }) : own.host ?? existing.host ?? '',
+        username: flags.username ? validateUsername(flags.username) : own.username ?? existing.username ?? '',
+      };
+    };
+    if (!interactive) {
+      const accounts = names.map(accountOf);
+      const missing = [
+        !preset && `--preset (${detected.presets.length > 1 ? `detected several: ${detected.presets.join(', ')}` : 'nothing detected'})`,
+        accounts.some((a) => !a.host) && '--host',
+        accounts.some((a) => !a.username) && '--username',
+        names.some((e) => !domainOf(e)) && '--domain',
+      ].filter(Boolean);
+      if (missing.length > 0) throw new MddError('MDD-603', `init without questions needs: ${missing.join(', ')}`);
+    }
+
+    // 2. Per environment: the account, its server (read only, once per account) and the website.
+    /** @type {Map<string, Promise<Remote>>} */
+    const remotes = new Map();
+    /** @param {Account} a @returns {Promise<Remote | null>} */
+    const remoteOf = async (a) => {
+      if (!useServer) return null;
+      const key = `${a.username}@${a.host}`;
+      if (!remotes.has(key)) remotes.set(key, readServer({ host: a.host, username: a.username, run: /** @type {Run} */ (run), say, lang }));
+      return /** @type {Promise<Remote>} */ (remotes.get(key));
+    };
+    /** A domain must be a website of the account, of the preset's type. @param {Remote | null} remote */
+    const checkDomain = (remote) => (/** @type {string} */ v) => {
       const domain = validateDomain(v);
       if (!remote) return domain;
       const site = findSite(remote.sites, domain);
@@ -272,19 +314,48 @@ async function runInit({ input, output, cwd, file, force, interactive, dryRun, f
       return domain;
     };
 
-    // 3. Environments, their websites, the CI platform.
-    /** @type {{ name: string, domain: string }[]} */
+    // 3. Environments: the account and the website of each; then the CI platform.
+    /** @type {Env[]} */
     const envs = [];
     let ci;
     if (interactive) {
-      const names = await p.ask({ title: t(lang, 'init.q.envs'), help: [t(lang, 'init.q.envs.help', { branch: detected.branch })], def: defaults.envs, check: envsArg });
+      // Accounts found on this computer can be chosen by number.
+      const found = detectAccounts({ home, existing });
+      const accountHelp = [
+        t(lang, 'init.q.server.help'),
+        ...(found.accounts.length ? [t(lang, 'init.q.account.found', {
+          list: found.accounts.map((a, i) => `${i + 1}) ${a.username}@${a.host}${a.hostname !== a.host.toLowerCase() ? ` (${a.hostname})` : ''}`).join(', '),
+        })] : []),
+        ...(found.servers.length ? [t(lang, 'init.q.account.servers', { list: found.servers.map((x) => x.hostname).join(', ') })] : []),
+      ];
+      /** @param {string} v @returns {Account} */
+      const checkAccount = (v) => {
+        const a = /^\d+$/.test(v) ? found.accounts[Number(v) - 1] : undefined;
+        return a ? { username: a.username, host: a.host } : serverArg(v);
+      };
+      /** @type {Account | undefined} */
+      let previous;
       for (const name of names) {
-        const domain = await p.ask({ title: t(lang, 'init.q.domain', { env: name }), help: [t(lang, 'init.q.domain.help')], def: domainOf(name), check: checkDomain });
-        envs.push({ name, domain });
+        // The default: this environment's account from the flags or the file, else the one of the environment before,
+        // else the only account found.
+        const known = accountOf(name);
+        const only = found.accounts.length === 1 ? found.accounts[0] : undefined;
+        const def = known.host && known.username ? known : previous ?? only;
+        const account = await p.ask({
+          title: t(lang, 'init.q.account', { env: name }), help: accountHelp, def: def ? `${def.username}@${def.host}` : '', check: checkAccount,
+        });
+        const remote = await remoteOf(account);
+        const domain = await p.ask({ title: t(lang, 'init.q.domain', { env: name }), help: [t(lang, 'init.q.domain.help')], def: domainOf(name), check: checkDomain(remote) });
+        envs.push({ name, domain, account, remote });
+        previous = account;
       }
       ci = await p.ask({ title: t(lang, 'init.q.ci'), help: [t(lang, 'init.q.ci.help')], def: defaults.ci, check: ciArg });
     } else {
-      for (const name of envsArg(defaults.envs)) envs.push({ name, domain: checkDomain(domainOf(name)) });
+      for (const name of names) {
+        const account = accountOf(name);
+        const remote = await remoteOf(account);
+        envs.push({ name, domain: checkDomain(remote)(domainOf(name)), account, remote });
+      }
       ci = defaults.ci;
     }
     if (flags.keyFile && envs.length > 1) throw new MddError('MDD-602', '--key-file works with one environment; run init once per environment');
@@ -292,8 +363,12 @@ async function runInit({ input, output, cwd, file, force, interactive, dryRun, f
     // static@1 uploads dist/; a build that writes elsewhere sets the source.
     const source = preset.startsWith('static@') && detected.buildDir && detected.buildDir !== 'dist' ? detected.buildDir : undefined;
     const config = configObject({
-      preset, host: remote && remote.hostname !== account.host ? remote.hostname : account.host, username: account.username,
-      envs, source, knownHosts: remote?.knownLine, existing,
+      preset, source, existing,
+      // The file keeps the server itself, not a ~/.ssh/config alias, so CI connects without that file.
+      envs: envs.map((e) => ({
+        name: e.name, domain: e.domain, username: e.account.username,
+        host: e.remote && e.remote.hostname !== e.account.host ? e.remote.hostname : e.account.host, knownHosts: e.remote?.knownLine,
+      })),
     });
     const configText = `${JSON.stringify(config, null, 2)}\n`;
     checkConfig(configText, envs, validate);
@@ -319,14 +394,15 @@ async function runInit({ input, output, cwd, file, force, interactive, dryRun, f
     /** @type {{ domain: string, command: string }[]} php_openbasedir left to the user (--no-openbasedir or a no) */
     const openbasedir = [];
     let keyNote = '';
-    if (remote) {
+    if (useServer) {
       const expires = new Date(today.getTime() + KEY_DAYS * 24 * 60 * 60 * 1000);
       const tool = flags.keyFile ? '' : secretTool(ci);
       if (!flags.noDeployKey && (tool || flags.keyFile)) {
         for (const env of envs) {
+          const remote = /** @type {Remote} */ (env.remote);
           const where = flags.keyFile ? t(lang, 'init.where.file', { file: flags.keyFile }) : ci === 'github' ? `GitHub (${env.name})` : `GitLab (${env.name})`;
           changes.push({
-            label: t(lang, 'init.change.key', { env: env.name, date: expires.toISOString().slice(0, 10), where }),
+            label: t(lang, 'init.change.key', { env: env.name, account: `${env.account.username}@${remote.hostname}`, date: expires.toISOString().slice(0, 10), where }),
             apply: async () => {
               const key = await newDeployKey({ comment: keyComment(cwd, today), run: /** @type {Run} */ (run) });
               try {
@@ -348,6 +424,7 @@ async function runInit({ input, output, cwd, file, force, interactive, dryRun, f
         });
       }
       for (const env of envs) {
+        const remote = /** @type {Remote} */ (env.remote);
         const site = findSite(remote.sites, env.domain);
         const live = defaultTarget(site).replace(/\/+$/, '');
         const shared = /** @type {readonly string[]} */ (presetData.settings.shared ?? []);
@@ -444,16 +521,16 @@ async function runInit({ input, output, cwd, file, force, interactive, dryRun, f
     for (const f of ciList) if (ci === 'forgejo' || ci === 'bitbucket') say(`! ${t(lang, 'init.unverified', { file: f.path })}`);
     const env = envs[0].name;
     const steps = [
-      ...(remote ? [] : [t(lang, 'init.next.known_hosts', { file: rel, host: account.host })]),
+      ...envs.filter((e) => !e.remote).map((e) => t(lang, 'init.next.known_hosts', { file: rel, host: e.account.host })),
       ...envs.map((e) => (stored[e.name]
         ? flags.keyFile ? t(lang, 'init.next.keyfile', { file: flags.keyFile }) : t(lang, 'init.next.secret.done', { env: e.name, where: stored[e.name] })
         : t(lang, /** @type {any} */ (`init.next.secret.${ci}`), { env: e.name, file: rel }))),
-      ...(doctor && remote ? [] : [t(lang, 'init.next.doctor', { file: rel, env })]),
+      ...(doctor && envs[0].remote ? [] : [t(lang, 'init.next.doctor', { file: rel, env })]),
       ...adopt.map((a) => t(lang, 'init.next.adopt', { env: a.env, target: a.target, entries: a.entries, file: rel })),
       ...openbasedir.map((o) => t(lang, 'init.next.openbasedir', o)),
       ...(written.length ? [t(lang, 'init.next.commit', { files: written.join(' ') })] : []),
     ];
-    if (doctor && remote) {
+    if (doctor && envs[0].remote) {
       say(t(lang, 'init.doctor'));
       say((await doctor(out, env)).trimEnd());
       say();

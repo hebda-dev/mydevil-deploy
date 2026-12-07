@@ -380,6 +380,13 @@ const CODES = Object.freeze({
       pl: 'Sprawdź, czy gh albo glab jest zalogowany do repozytorium (gh auth status, glab auth status), albo podaj --key-file; klucz nie został dodany na serwerze.',
     },
   },
+  'MDD-606': {
+    title: { en: 'init: an account for an environment it does not set up', pl: 'init: konto środowiska, którego nie konfiguruje' },
+    fix: {
+      en: 'Give --account <env>=login@server only for the environments in --env (or in the existing config file), e.g. --env production,staging --account staging=login@s1.mydevil.net.',
+      pl: 'Podawaj --account <środowisko>=login@serwer tylko dla środowisk z --env (albo z istniejącego pliku konfiguracyjnego), np. --env production,staging --account staging=login@s1.mydevil.net.',
+    },
+  },
   'MDD-901': {
     title: { en: 'Not running on a GitHub Actions runner', pl: 'Akcja nie działa na runnerze GitHub Actions' },
     fix: { en: 'Use the action in a GitHub Actions workflow; locally, use the CLI.', pl: 'Używaj akcji w workflow GitHub Actions; lokalnie używaj CLI.' },

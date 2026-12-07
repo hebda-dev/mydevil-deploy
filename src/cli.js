@@ -83,6 +83,7 @@ ${helpFor('health_expect')}
 Setup:
 ${helpEntry('init', ['Detect the project, ask for the rest, read the server (your ssh), then write', 'mydevil-deploy.json and a CI workflow and, after a yes, make a deploy key and set up the server'])}
 ${helpEntry('  --yes, -y', ['Ask nothing: take --preset, --host, --username, --env, --domain (one per', 'environment, comma-separated), --ci; a missing one is an error (also without a terminal)'])}
+${helpEntry('  --account <env>=<login@server>', ['The account of one environment, when they differ (repeat it);', 'the others take --host and --username'])}
 ${helpEntry('  --dry-run', ['Show the files, their contents and the server changes; change nothing'])}
 ${helpEntry('  --no-server', ['Do not connect: no host key, website check, deploy key or server changes'])}
 ${helpEntry('  --no-deploy-key', ['Connect and set up the server, but make no deploy key'])}

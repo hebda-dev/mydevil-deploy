@@ -244,6 +244,10 @@ below: each entry says what went wrong and how to fix it. A code never changes i
 
 **The deploy key could not be handed over.** Check that gh or glab is logged in to the repository (gh auth status, glab auth status), or pass --key-file; the key was not added to the server.
 
+### MDD-606
+
+**init: an account for an environment it does not set up.** Give --account <env>=login@server only for the environments in --env (or in the existing config file), e.g. --env production,staging --account staging=login@s1.mydevil.net.
+
 ## Environment and internal safety checks (9xx)
 
 ### MDD-901

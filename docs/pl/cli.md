@@ -105,8 +105,17 @@ npx --yes mydevil-deploy@0.1.2 init
 
 - **Wykrywa:** platformę git (z remote `origin`), [preset](presets.md) (z plików projektu), menedżer pakietów,
   skrypt budowania i katalog, do którego pisze, oraz istniejący `mydevil-deploy.json`.
-- **Pyta o:** preset (domyślnie wykryty), konto MyDevil w postaci `login@serwer`, środowiska (domyślnie
-  `production`) i stronę każdego z nich oraz platformę CI.
+- **Pyta o:** preset (domyślnie wykryty), środowiska (domyślnie `production`), konto w postaci `login@serwer` i
+  stronę każdego środowiska oraz platformę CI.
+
+**Każde środowisko może mieć własne konto**, na przykład staging na koncie testowym, a produkcja na koncie
+klienta. Domyślną odpowiedzią jest konto poprzedniego środowiska. `init` proponuje konta, które znajdzie na tym
+komputerze, do wyboru numerem: te z istniejącego `mydevil-deploy.json` i wpisy `Host` z `~/.ssh/config` (także z
+`Include`), których serwer jest serwerem MyDevil; serwery MyDevil z twojego `known_hosts`, także zahaszowane,
+pokazuje bez loginu. Te pliki tylko czyta i nic nie wychodzi poza twój komputer. Konto wspólne dla wszystkich
+środowisk trafia na poziom główny pliku. Gdy konta się różnią, każde środowisko dostaje własne `host`, `username`
+i klucz hosta, a jego klucz wdrożeniowy trafia do `authorized_keys` jego konta. Plik zawsze zapisuje sam serwer, a
+nie alias z `~/.ssh/config`, więc CI nie potrzebuje `~/.ssh/config`.
 
 Między pytaniami **odczytuje serwer** przez twoją konfigurację ssh (agent, `~/.ssh/config`), niczego nie
 zmieniając: klucz hosta bierze z twojego `known_hosts` (najpierw połącz się raz przez `ssh`; `init` nigdy nie
@@ -144,10 +153,19 @@ npx --yes mydevil-deploy@0.1.2 init --yes --preset laravel --host s1.mydevil.net
   --env production,staging --domain example.com,staging.example.com --ci github
 ```
 
+Z osobnym kontem dla każdego środowiska:
+
+```bash
+npx --yes mydevil-deploy@0.1.2 init --yes --preset laravel --env production,staging \
+  --domain example.com,staging.example.com --ci github \
+  --account production=client@s1.mydevil.net --account staging=login@s1.mydevil.net
+```
+
 | Flaga | |
 |---|---|
 | `--preset <nazwa>` | `laravel` (najnowsza wersja) albo `laravel@1` |
-| `--host`, `--username` | konto MyDevil |
+| `--host`, `--username` | konto każdego środowiska, które nie ma `--account` |
+| `--account <środowisko>=<login@serwer>` | konto jednego środowiska (powtórz dla każdego); tylko dla środowisk z `--env` ([MDD-606](errors.md#mdd-606)) |
 | `--env <nazwy>` | środowiska po przecinku; pierwsze wdraża się przy każdym pushu, pozostałe ręcznie |
 | `--domain <domeny>` | strona każdego środowiska, w tej samej kolejności |
 | `--ci <platforma>` | `github`, `gitlab`, `forgejo`, `bitbucket` albo `none` (domyślnie wykryta) |

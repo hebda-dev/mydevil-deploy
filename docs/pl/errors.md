@@ -244,6 +244,10 @@ każdy wpis mówi, co poszło nie tak i jak to naprawić. Znaczenie kodu nigdy s
 
 **Nie udało się przekazać klucza wdrożeniowego.** Sprawdź, czy gh albo glab jest zalogowany do repozytorium (gh auth status, glab auth status), albo podaj --key-file; klucz nie został dodany na serwerze.
 
+### MDD-606
+
+**init: konto środowiska, którego nie konfiguruje.** Podawaj --account <środowisko>=login@serwer tylko dla środowisk z --env (albo z istniejącego pliku konfiguracyjnego), np. --env production,staging --account staging=login@s1.mydevil.net.
+
 ## Środowisko i wewnętrzne zabezpieczenia (9xx)
 
 ### MDD-901

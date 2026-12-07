@@ -10,6 +10,24 @@ All notable changes to this project are documented here. The format follows
 [MDD-122](docs/errors.md#mdd-122) and names the new one. Patch releases change no
 contract. A published preset version (for example `laravel@1`) never changes, also before 1.0.
 
+## [Unreleased]
+
+### Added
+
+- **An account per environment in `init`**: it asks for the account of each environment (the one before is the
+  default), so staging and production can be on different accounts. In a terminal it offers the accounts it finds
+  on this computer, to choose by number: those of an existing `mydevil-deploy.json` and the `Host` entries of
+  `~/.ssh/config` (with `Include`), and lists the servers of your `known_hosts` (hashed ones too); it only reads
+  these files. Without questions, `--account <env>=login@server` (repeated) sets the account of one environment
+  ([MDD-606](docs/errors.md#mdd-606)). One account for all environments stays at the top level of the file;
+  different ones go into the environments, each with its own host key and deploy key.
+
+### Changed
+
+- **`init`** reads each account's server once and lists the questions in a new order: preset, environments, then
+  the account and the website of each environment, then the CI platform. When an update changes the server, the old
+  `known_hosts` is no longer kept (it belonged to the other server); the next steps say to pin the new one.
+
 ## [0.1.2] - 2026-12-04
 
 ### Added

@@ -19,28 +19,59 @@ import { SCHEMA_ID } from '../schema.js';
 const SHA_PLACEHOLDER = '<full-commit-sha>';
 const UNVERIFIED = 'not yet verified in CI on this platform: check the first run (https://mydevil-deploy.hebda.dev/ci.html)';
 
+/** The connection keys of a level of the config file. */
+const CONNECTION = Object.freeze(['host', 'username', 'known_hosts']);
+
 /**
  * The config file: the preset, the connection and one entry per environment. Settings of an existing file are kept;
- * the answers replace only what they set.
+ * the answers replace only what they set. An account shared by every environment goes to the top level; when the
+ * accounts differ, each environment gets its own and the top level none (decision D18). An environment of the
+ * existing file that init does not set up keeps the account it used.
  *
- * @param {{ preset: string, host: string, username: string, envs: Env[], source?: string, knownHosts?: string, existing?: Record<string, any> }} o
+ * @param {{ preset: string, envs: (Env & { host: string, username: string, knownHosts?: string })[], source?: string, existing?: Record<string, any> }} o
  * @returns {Record<string, unknown>}
  */
-function configObject({ preset, host, username, envs, source, knownHosts, existing = {} }) {
+function configObject({ preset, envs, source, existing = {} }) {
+  const { $schema: _schema, preset: _preset, host: oldHost, username: oldUser, known_hosts: oldKnown, environments: oldEnvs = {}, ...rest } = existing;
+  /** @param {Record<string, any>} level @returns {Record<string, any>} */
+  const without = (level) => Object.fromEntries(Object.entries(level).filter(([k]) => !CONNECTION.includes(k)));
+  /**
+   * The connection of an environment: the host key just read, else the one the file had for the same server (a key
+   * of another server would only make the deployment fail; the next steps say to pin the new one).
+   * @param {{ host: string, username: string, knownHosts?: string }} e @param {Record<string, any>} own
+   */
+  const connection = (e, own) => {
+    const before = own.host !== undefined ? { host: own.host, known: own.known_hosts } : { host: oldHost, known: oldKnown };
+    const known = e.knownHosts ?? (before.host === e.host ? before.known : undefined);
+    return { host: e.host, username: e.username, ...(known ? { known_hosts: known } : {}) };
+  };
+  const shared = envs.every((e) => e.host === envs[0].host && e.username === envs[0].username);
   /** @type {Record<string, any>} */
-  const environments = { ...(existing.environments ?? {}) };
-  for (const e of envs) environments[e.name] = { ...(environments[e.name] ?? {}), domain: e.domain };
-  const { $schema: _schema, preset: _preset, host: _host, username: _user, environments: _envs, ...rest } = existing;
-  if (knownHosts) delete rest.known_hosts;
+  const top = shared ? connection(envs[0], oldEnvs[envs[0].name] ?? {}) : {};
+
+  /** @type {Record<string, any>} */
+  const environments = {};
+  for (const [name, own] of Object.entries(oldEnvs)) {
+    if (envs.some((e) => e.name === name)) continue;
+    // Not set up now: it keeps the top-level account it relied on, if that changes.
+    const relied = own.host === undefined && oldHost !== undefined && (top.host !== oldHost || top.username !== oldUser);
+    environments[name] = relied
+      ? { host: oldHost, username: oldUser, ...(oldKnown ? { known_hosts: oldKnown } : {}), ...without(own) }
+      : own;
+  }
+  for (const e of envs) {
+    const own = oldEnvs[e.name] ?? {};
+    environments[e.name] = { ...(shared ? {} : connection(e, own)), ...without(own), domain: e.domain };
+  }
+  // The order of the file: environments of the existing file first, as they were.
+  const order = [...Object.keys(oldEnvs), ...envs.map((e) => e.name).filter((n) => !(n in oldEnvs))];
   return {
     $schema: SCHEMA_ID,
     preset,
-    host,
-    username,
-    ...(knownHosts ? { known_hosts: knownHosts } : {}),
+    ...top,
     ...(source ? { source } : {}),
     ...rest,
-    environments,
+    environments: Object.fromEntries(order.map((n) => [n, environments[n]])),
   };
 }
 

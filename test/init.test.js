@@ -153,12 +153,12 @@ test('init in a terminal: questions with detected defaults, a wrong answer asked
   const output = new PassThrough();
   let text = '';
   output.on('data', (b) => (text += b));
-  const answers = ['', 'login', 'login@s1.mydevil.net', '', 'app.example.com', 'none', 'y'];
+  const answers = ['', '', 'login', 'login@s1.mydevil.net', 'app.example.com', 'none', 'y'];
   for (const a of answers) input.write(`${a}\n`);
   try {
     const written = await runInit({
       input, output, cwd: dir, file: 'mydevil-deploy.json', force: false, interactive: true, dryRun: false,
-      flags: {}, lang: 'en', version: '1.0.0', validate: () => {},
+      flags: {}, lang: 'en', version: '1.0.0', validate: () => {}, home: dir,
     });
     assert.deepEqual(written, ['mydevil-deploy.json']);
     assert.match(text, /Kind of site \(preset\)\n {2}One of: static, php, node, laravel, wordpress, wordpress-theme, wordpress-plugin, django\.\n> \[node@1\] /);
@@ -172,15 +172,122 @@ test('init in a terminal: questions with detected defaults, a wrong answer asked
   // Answering n at the end writes nothing.
   const dir2 = project('node');
   const in2 = new PassThrough();
-  for (const a of ['', 'login@s1.mydevil.net', '', 'app.example.com', 'none', 'n']) in2.write(`${a}\n`);
+  for (const a of ['', '', 'login@s1.mydevil.net', 'app.example.com', 'none', 'n']) in2.write(`${a}\n`);
   try {
     await assert.rejects(runInit({
       input: in2, output: new PassThrough(), cwd: dir2, file: 'mydevil-deploy.json', force: false, interactive: true,
-      dryRun: false, flags: {}, lang: 'en', version: '1.0.0', validate: () => {},
+      dryRun: false, flags: {}, lang: 'en', version: '1.0.0', validate: () => {}, home: dir2,
     }), /MDD-601: Nothing written/);
     assert.ok(!fs.existsSync(path.join(dir2, 'mydevil-deploy.json')));
   } finally {
     fs.rmSync(dir2, { recursive: true, force: true });
+  }
+});
+
+test('init --account: an account per environment; one shared account stays at the top level', { skip: !hasGit }, () => {
+  const dir = project('static');
+  const config = () => JSON.parse(read(dir, 'mydevil-deploy.json'));
+  const BASE = ['--yes', '--force', '--env', 'production,staging', '--domain', 'example.com,staging.example.com'];
+  try {
+    // Two accounts: each environment gets its own, the top level none.
+    let r = init(dir, [...BASE, '--account', 'production=client@s1.mydevil.net', '--account', 'staging=stage@s1.small.pl']);
+    assert.equal(r.status, 0, r.stdout + r.stderr);
+    assert.deepEqual(config(), {
+      $schema: 'https://mydevil-deploy.hebda.dev/schema/v1.json',
+      preset: 'static@1',
+      environments: {
+        production: { host: 's1.mydevil.net', username: 'client', domain: 'example.com' },
+        staging: { host: 's1.small.pl', username: 'stage', domain: 'staging.example.com' },
+      },
+    });
+    assert.match(r.stdout, /add known_hosts to mydevil-deploy\.json .*only to s1\.mydevil\.net\./);
+    assert.match(r.stdout, /add known_hosts to mydevil-deploy\.json .*only to s1\.small\.pl\./);
+    for (const env of ['production', 'staging']) {
+      const v = spawnSync(process.execPath, [CLI, 'config', 'print', '-c', 'mydevil-deploy.json', '--env', env], { cwd: dir, encoding: 'utf8' });
+      assert.equal(v.status, 0, v.stderr);
+      assert.equal(JSON.parse(v.stdout).username, env === 'production' ? 'client' : 'stage');
+    }
+
+    // --host and --username for the rest; the same account everywhere goes to the top level.
+    r = init(dir, [...BASE, ...FLAGS.slice(0, 4), '--account', 'staging=login@s1.mydevil.net']);
+    assert.equal(r.status, 0, r.stdout + r.stderr);
+    assert.deepEqual(config().environments, { production: { domain: 'example.com' }, staging: { domain: 'staging.example.com' } });
+    assert.equal(config().username, 'login');
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test('init --account: unknown environment, wrong form, twice, and what is missing without it', { skip: !hasGit }, () => {
+  const dir = project('static');
+  const BASE = ['--yes', '--env', 'production,staging', '--domain', 'example.com,staging.example.com'];
+  try {
+    for (const [args, msg] of [
+      [['--account', 'test=login@s1.mydevil.net'], /MDD-606: --account names test, but init sets up production, staging \(name the environments with --env\)/],
+      [['--account', 'production'], /MDD-602: Write --account as <env>=login@server/],
+      [['--account', 'production=s1.mydevil.net'], /MDD-602: Write it as login@server/],
+      [['--account', 'staging=a@s1.mydevil.net', '--account', 'staging=b@s1.mydevil.net'], /MDD-602: --account staging= is given twice/],
+      [['--account', 'production=login@s1.mydevil.net'], /MDD-603: init without questions needs: --host, --username$/m],
+    ]) {
+      const r = init(dir, [...BASE, ...args]);
+      assert.equal(r.status, 1, args.join(' '));
+      assert.match(r.stderr, msg, args.join(' '));
+    }
+    assert.ok(!fs.existsSync(path.join(dir, 'mydevil-deploy.json')));
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test('init: an environment it does not set up keeps the account and host key it used', { skip: !hasGit }, () => {
+  const dir = project('static');
+  const KNOWN = 's1.mydevil.net ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIFakeHostKeyForTestsOnly000000000000000000';
+  try {
+    fs.writeFileSync(path.join(dir, 'mydevil-deploy.json'), JSON.stringify({
+      preset: 'static@1', host: 's1.mydevil.net', username: 'login', known_hosts: KNOWN,
+      environments: { production: { domain: 'example.com' }, staging: { domain: 'staging.example.com', dry_run: true } },
+    }));
+    const r = init(dir, ['--yes', '--env', 'production', '--domain', 'example.com', '--account', 'production=client@s1.mydevil.net']);
+    assert.equal(r.status, 0, r.stdout + r.stderr);
+    assert.deepEqual(JSON.parse(read(dir, 'mydevil-deploy.json')), {
+      $schema: 'https://mydevil-deploy.hebda.dev/schema/v1.json',
+      preset: 'static@1', host: 's1.mydevil.net', username: 'client', known_hosts: KNOWN,
+      environments: {
+        production: { domain: 'example.com' },
+        staging: { host: 's1.mydevil.net', username: 'login', known_hosts: KNOWN, domain: 'staging.example.com', dry_run: true },
+      },
+    });
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test('init in a terminal: accounts found on this computer by number, the one before as the default', async () => {
+  const dir = project('node');
+  const home = fs.mkdtempSync(path.join(os.tmpdir(), 'init-home-'));
+  fs.mkdirSync(path.join(home, '.ssh'));
+  fs.writeFileSync(path.join(home, '.ssh', 'config'), 'Host shop\n  HostName s1.mydevil.net\n  User client\nHost work\n  HostName git.example.com\n  User me\n');
+  fs.writeFileSync(path.join(home, '.ssh', 'known_hosts'), 's1.small.pl ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIFakeHostKeyForTestsOnly000000000000000000\n');
+  const input = new PassThrough();
+  const output = new PassThrough();
+  let text = '';
+  output.on('data', (b) => (text += b));
+  for (const a of ['', 'production, staging', '1', 'example.com', '', 'staging.example.com', 'none', 'y']) input.write(`${a}\n`);
+  try {
+    await runInit({
+      input, output, cwd: dir, file: 'mydevil-deploy.json', force: false, interactive: true, dryRun: false,
+      flags: {}, lang: 'en', version: '1.0.0', validate: () => {}, home,
+    });
+    assert.match(text, /^Account of production \(login@server\)\n.*\n {2}Found on this computer \(type the number\): 1\) client@shop \(s1\.mydevil\.net\)\n {2}Servers in your known_hosts or ~\/\.ssh\/config, without a login: s1\.small\.pl\n> \[client@shop\] $/m);
+    assert.match(text, /^Account of staging \(login@server\)\n(?: {2}.*\n)+> \[client@shop\] $/m);
+    assert.doesNotMatch(text, /me@work/, 'a Host of another server is not offered');
+    const cfg = JSON.parse(read(dir, 'mydevil-deploy.json'));
+    // Without the server step the alias stays: ssh -G resolves it only when init reads the server.
+    assert.equal(cfg.host, 'shop');
+    assert.equal(cfg.username, 'client');
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+    fs.rmSync(home, { recursive: true, force: true });
   }
 });
 
@@ -267,7 +374,7 @@ test('codeownersLines and configObject', () => {
   assert.equal(codeownersLines('/docs/ @docs\n', ['x']), '/x @docs', 'the first rule without a catch-all');
   assert.equal(codeownersLines('# nothing\n', ['x']), '');
   assert.equal(codeownersLines('* @a\n/x @a\n', ['x']), '');
-  assert.deepEqual(configObject({ preset: 'static@1', host: 'h', username: 'u', envs: [{ name: 'p', domain: 'd' }], source: 'build' }), {
+  assert.deepEqual(configObject({ preset: 'static@1', envs: [{ name: 'p', domain: 'd', host: 'h', username: 'u' }], source: 'build' }), {
     $schema: 'https://mydevil-deploy.hebda.dev/schema/v1.json', preset: 'static@1', host: 'h', username: 'u', source: 'build', environments: { p: { domain: 'd' } },
   });
 });

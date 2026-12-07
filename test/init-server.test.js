@@ -43,12 +43,15 @@ while [ $# -gt 0 ]; do
     *) break ;;
   esac
 done
+login="\${1%%@*}"
 shift
-cd '${d.remote}' && HOME='${d.remote}' exec sh -c "$(printf '%s' "$*" | sed 's#/usr/local/bin/#${d.bin}/#g')"
+R='${d.remote}'
+[ -d '${root}/remote-'"$login" ] && R='${root}/remote-'"$login"
+cd "$R" && HOME="$R" exec sh -c "$(printf '%s' "$*" | sed 's#/usr/local/bin/#${d.bin}/#g')"
 `, { mode: 0o755 });
   fs.writeFileSync(path.join(d.bin, 'devil'), `#!/bin/sh
-if [ "$1 $2" = "www list" ]; then cat '${d.remote}/www-list.txt'; exit 0; fi
-echo "devil $*" >> '${d.remote}/devil.log'
+if [ "$1 $2" = "www list" ]; then cat "$HOME/www-list.txt"; exit 0; fi
+echo "devil $*" >> "$HOME/devil.log"
 `, { mode: 0o755 });
   fs.writeFileSync(path.join(d.remote, 'www-list.txt'), [
     'Nazwa domeny                           Typ      Katalog / Adres docelowy', '',
@@ -83,7 +86,7 @@ test('init with the server: host key from known_hosts, a restricted deploy key v
     assert.equal(r.status, 0, r.stdout + r.stderr);
     assert.match(r.stdout, /^Host key of s1\.mydevil\.net from your known_hosts: ssh-ed25519$/m);
     assert.match(r.stdout, /^Websites on the server: example\.com \(nodejs\)$/m);
-    assert.match(r.stdout, /^ {2}deploy key for production: a line in ~\/\.ssh\/authorized_keys \(restrict, expires \d{4}-\d{2}-\d{2}\); the private key goes to GitHub \(production\)$/m);
+    assert.match(r.stdout, /^ {2}deploy key for production: a line in ~\/\.ssh\/authorized_keys of login@s1\.mydevil\.net \(restrict, expires \d{4}-\d{2}-\d{2}\); the private key goes to GitHub \(production\)$/m);
     assert.match(r.stdout, /^ {2}done {4}added: deploy key of production$/m);
     assert.match(r.stdout, /^Checks \(doctor\):$/m);
     assert.match(r.stdout, /^\[ OK \] key {6}Deploy key "mydevil-deploy project \d{4}-\d{2}-\d{2}" is valid until/m);
@@ -114,6 +117,49 @@ test('init with the server: host key from known_hosts, a restricted deploy key v
     assert.equal(deploy.status, 0, deploy.stdout + deploy.stderr);
     assert.ok(fs.existsSync(path.join(d.remote, 'domains', 'example.com', 'public_nodejs', 'app.js')));
     assert.equal(fs.readFileSync(path.join(d.remote, 'devil.log'), 'utf8').trim(), 'devil www restart example.com');
+  } finally {
+    fs.rmSync(d.root, { recursive: true, force: true });
+  }
+});
+
+test('init with the server: two environments on two accounts of one server, each with its own read, key and secret', { skip: !hasTools }, () => {
+  const d = setup();
+  // A second account on the same server: the fake ssh serves root/remote-stage for the login stage.
+  const stage = path.join(d.root, 'remote-stage');
+  fs.mkdirSync(path.join(stage, 'domains', 'staging.example.com'), { recursive: true });
+  fs.writeFileSync(path.join(stage, 'www-list.txt'), [
+    'Nazwa domeny                           Typ      Katalog / Adres docelowy', '',
+    `${'staging.example.com'.padEnd(39)}${'nodejs'.padEnd(9)}/usr/home/stage/domains/staging.example.com`, '',
+  ].join('\n'));
+  try {
+    const r = cli(d, ['init', '--yes', '--preset', 'node', '--env', 'production,staging', '--domain', 'example.com,staging.example.com',
+      '--account', 'production=login@s1.mydevil.net', '--account', 'staging=stage@s1.mydevil.net']);
+    assert.equal(r.status, 0, r.stdout + r.stderr);
+    assert.equal(r.stdout.match(/^Reading s1\.mydevil\.net \(read only\)/gm).length, 2, 'one read per account');
+    assert.match(r.stdout, /^Websites on the server: staging\.example\.com \(nodejs\)$/m);
+    assert.match(r.stdout, /^ {2}deploy key for production: a line in ~\/\.ssh\/authorized_keys of login@s1\.mydevil\.net /m);
+    assert.match(r.stdout, /^ {2}deploy key for staging: a line in ~\/\.ssh\/authorized_keys of stage@s1\.mydevil\.net /m);
+    const log = fs.readFileSync(path.join(d.root, 'ssh.log'), 'utf8');
+    assert.match(log, / login@s1\.mydevil\.net /);
+    assert.match(log, / stage@s1\.mydevil\.net /);
+
+    const cfg = JSON.parse(fs.readFileSync(path.join(d.project, 'mydevil-deploy.json'), 'utf8'));
+    const known = `s1.mydevil.net ${HOST_KEY}`;
+    assert.equal(cfg.host, undefined);
+    assert.deepEqual(cfg.environments, {
+      production: { host: 's1.mydevil.net', username: 'login', known_hosts: known, domain: 'example.com' },
+      staging: { host: 's1.mydevil.net', username: 'stage', known_hosts: known, domain: 'staging.example.com' },
+    });
+    // Each account holds only the key of its own environment; each key went to its own environment secret.
+    const prodKeys = fs.readFileSync(path.join(d.remote, '.ssh', 'authorized_keys'), 'utf8').trim().split('\n');
+    const stageKeys = fs.readFileSync(path.join(stage, '.ssh', 'authorized_keys'), 'utf8').trim().split('\n');
+    assert.equal(prodKeys.length, 1);
+    assert.equal(stageKeys.length, 1);
+    assert.notEqual(prodKeys[0].split(' ')[2], stageKeys[0].split(' ')[2]);
+    const ghArgs = fs.readFileSync(path.join(d.root, 'gh.args'), 'utf8');
+    assert.match(ghArgs, /^secret set MYDEVIL_SSH_KEY --env production$/m);
+    assert.match(ghArgs, /^secret set MYDEVIL_SSH_KEY --env staging$/m);
+    assert.deepEqual(fs.readdirSync(d.temp), [], 'the key directories are removed');
   } finally {
     fs.rmSync(d.root, { recursive: true, force: true });
   }

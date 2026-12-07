@@ -89,6 +89,7 @@ async function init(argv) {
         preset: { type: 'string' },
         host: { type: 'string' },
         username: { type: 'string' },
+        account: { type: 'string', multiple: true },
         domain: { type: 'string' },
         env: { type: 'string' },
         ci: { type: 'string' },
@@ -118,7 +119,7 @@ async function init(argv) {
     interactive: !args.yes && Boolean(process.stdin.isTTY && process.stdout.isTTY),
     dryRun: Boolean(args['dry-run']),
     flags: {
-      preset: args.preset, host: args.host, username: args.username, domain: args.domain, env: args.env, ci: args.ci,
+      preset: args.preset, host: args.host, username: args.username, account: args.account, domain: args.domain, env: args.env, ci: args.ci,
       noServer: Boolean(args['no-server']), noDeployKey: Boolean(args['no-deploy-key']),
       noOpenbasedir: Boolean(args['no-openbasedir']), keyFile: args['key-file'],
     },
