@@ -8,7 +8,7 @@
       "label": "English",
       "sections": [
         { "title": "", "pages": ["index"] },
-        { "title": "Getting started", "pages": ["getting-started", "presets", "ci", "releases"] },
+        { "title": "Getting started", "pages": ["getting-started", "hosting", "presets", "ci", "releases"] },
         { "title": "Features", "pages": ["atomic", "rollback", "migrations", "doctor", "security"] },
         { "title": "Reference", "pages": ["inputs", "config", "cli", "steps", "errors"] },
         { "title": "Project", "pages": ["architecture", "development", "docs-site"] }
@@ -20,7 +20,7 @@
       "label": "Polski",
       "sections": [
         { "title": "", "pages": ["index"] },
-        { "title": "Pierwsze kroki", "pages": ["getting-started", "presets", "ci", "releases"] },
+        { "title": "Pierwsze kroki", "pages": ["getting-started", "hosting", "presets", "ci", "releases"] },
         { "title": "Funkcje", "pages": ["atomic", "rollback", "migrations", "doctor", "security"] },
         { "title": "Dokumentacja techniczna", "pages": ["inputs", "config", "cli", "steps", "errors"] },
         { "title": "Projekt", "pages": ["architecture", "development", "docs-site"] }

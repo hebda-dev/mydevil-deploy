@@ -32,6 +32,8 @@ function setup() {
     `#!/bin/sh
 echo "$@" >> '${d.log}'
 env >> '${d.envLog}'
+# ssh -G prints the configuration for a host (doctor resolves a ~/.ssh/config alias with it); ssh-G.txt plays it.
+if [ "$1" = "-G" ]; then cat '${root}/ssh-G.txt' 2>/dev/null; exit 0; fi
 case "$*" in *StrictHostKeyChecking=yes*) ;; *) echo "missing StrictHostKeyChecking" >&2; exit 99;; esac
 while [ $# -gt 0 ]; do
   case "$1" in
@@ -484,7 +486,7 @@ test('CLI config file v1: environments, config print --show-origin, config valid
     assert.match(pr, /^prepare_command +\/usr\/local\/bin\/npm24 ci --omit=dev +preset node@1$/m);
     assert.equal(JSON.parse(cli(d, ['config', 'print', '-c', rt]).stdout).preset, 'node@1');
     fs.writeFileSync(rt, JSON.stringify({ host: 's1.mydevil.net', username: 'login', target: 't', runtime: { node: '14' } }));
-    assert.match(cli(d, ['config', 'validate', '-c', rt]).stderr, /MDD-130: node 14 is not available on MyDevil/);
+    assert.match(cli(d, ['config', 'validate', '-c', rt]).stderr, /MDD-130: node 14 is not available on DevilWEB servers/);
 
     // A deployment pins the host key from the file (local mode) and removes the temporary file afterwards.
     const r = cli(d, ['-c', cfg, '--env', 'production']);
@@ -523,6 +525,7 @@ test('CLI check and doctor: findings in English or Polish, JSON, exit code 1 onl
     // doctor: read-only checks on the server; a missing runtime binary is an error.
     const doc = cli(d, ['doctor', '-c', cfg]);
     assert.equal(doc.status, 1, doc.stdout + doc.stderr);
+    assert.match(doc.stdout, /^\[ OK \] hosting  s1\.mydevil\.net is a MyDevil server$/m);
     assert.match(doc.stdout, /^\[ OK \] ssh      Connected to s1\.mydevil\.net as login; the host key matches$/m);
     assert.match(doc.stdout, /^\[ OK \] site     Website example\.com: type nodejs, directory domains\/example\.com\/public_nodejs$/m);
     assert.match(doc.stdout, /^\[FAIL\] runtime  MDD-130: Missing on the server: npx24$/m);
@@ -539,7 +542,7 @@ test('CLI check and doctor: findings in English or Polish, JSON, exit code 1 onl
     assert.equal(json.status, 0, json.stdout + json.stderr);
     const out = JSON.parse(json.stdout);
     assert.equal(out.type, 'doctor');
-    assert.deepEqual(out.summary, { ok: 9, warning: 1, error: 0 });
+    assert.deepEqual(out.summary, { ok: 10, warning: 1, error: 0 });
     assert.deepEqual(out.findings.find((f) => f.check === 'lock'), {
       status: 'warning', check: 'lock', code: 'MDD-406',
       message: 'domains/example.com/public_nodejs.lock is held (owner=cli laptop, since=2026-12-02T10:00:00Z)',
@@ -550,6 +553,14 @@ test('CLI check and doctor: findings in English or Polish, JSON, exit code 1 onl
     assert.equal(wrong.status, 1);
     assert.match(wrong.stdout, /^\[FAIL\] site     MDD-410: example\.com is a "php" website, but preset node@1 is made for "nodejs" websites$/m);
     assert.match(wrong.stdout, /^ +→ Wybierz preset dla tego typu strony/m);
+    // A Host alias of ~/.ssh/config: the brand comes from the server ssh -G resolves it to.
+    fs.writeFileSync(cfg, JSON.stringify({ preset: 'node@1', host: 'mydevil', username: 'login', domain: 'example.com', known_hosts: KNOWN_HOSTS }));
+    fs.writeFileSync(path.join(d.root, 'ssh-G.txt'), 'hostname s1.small.pl\nport 22\n');
+    assert.match(cli(d, ['doctor', '-c', cfg]).stdout, /^\[ OK \] hosting  mydevil \(s1\.small\.pl\) is a SMALL\.PL server; mydevil-deploy has not been tested on a SMALL\.PL account yet/m);
+    fs.writeFileSync(path.join(d.root, 'ssh-G.txt'), 'hostname 192.0.2.10\nport 22\n');
+    const unknown = cli(d, ['doctor', '-c', cfg]);
+    assert.match(unknown.stdout, /^\[WARN\] hosting  mydevil \(192\.0\.2\.10\) is not a server of MyDevil, SMALL\.PL or hostUNO$/m);
+    assert.match(unknown.stdout, /^\[ OK \] ssh      Connected to mydevil as login/m, 'the checks go on');
     // Nothing was changed on the server.
     assert.deepEqual(fs.readdirSync(path.join(d.remote, 'domains', 'example.com')).sort(), ['public_nodejs.lock']);
   } finally {

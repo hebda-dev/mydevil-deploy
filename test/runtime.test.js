@@ -47,7 +47,7 @@ test('validateRuntime: known runtimes, quoted versions that exist on MyDevil', (
     [null, /MDD-130/],
     [{ ruby: '3.4' }, /MDD-130: Unknown runtime in f: ruby \(known: node, php, python\)/],
     [{ php: 8.4 }, /MDD-130: runtime\.php in f must be a string, e\.g\. "8\.3" \(in quotes\)/],
-    [{ node: '27' }, /MDD-130: node 27 is not available on MyDevil \(f\); available: 16, .*, 26$/],
+    [{ node: '27' }, /MDD-130: node 27 is not available on DevilWEB servers \(f\); available: 16, .*, 26$/],
     [{ php: '8' }, /MDD-130: php 8 is not available/],
   ]) {
     assert.throws(() => validateRuntime(raw, 'f'), msg, JSON.stringify(raw));

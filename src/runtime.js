@@ -70,7 +70,7 @@ function validateRuntime(raw, where) {
       throw new MddError('MDD-130', `runtime.${name} in ${where} must be a string, e.g. "${f.default}" (in quotes)`);
     }
     if (!f.versions.includes(version)) {
-      throw new MddError('MDD-130', `${name} ${version} is not available on MyDevil (${where}); available: ${f.versions.join(', ')}`);
+      throw new MddError('MDD-130', `${name} ${version} is not available on DevilWEB servers (${where}); available: ${f.versions.join(', ')}`);
     }
     out[name] = version;
   }

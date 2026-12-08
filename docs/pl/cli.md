@@ -111,13 +111,13 @@ npx --yes mydevil-deploy@0.1.2 init
 **Każde środowisko może mieć własne konto**, na przykład staging na koncie testowym, a produkcja na koncie
 klienta. Domyślną odpowiedzią jest konto poprzedniego środowiska. `init` proponuje konta, które znajdzie na tym
 komputerze, do wyboru numerem: te z istniejącego `mydevil-deploy.json` i wpisy `Host` z `~/.ssh/config` (także z
-`Include`), których serwer jest serwerem MyDevil; serwery MyDevil z twojego `known_hosts`, także zahaszowane,
-pokazuje bez loginu. Te pliki tylko czyta i nic nie wychodzi poza twój komputer. Konto wspólne dla wszystkich
+`Include`), których serwer należy do MyDevil, SMALL.PL albo hostUNO ([Hosting](hosting.md)); serwery tych marek z
+twojego `known_hosts`, także zahaszowane, pokazuje bez loginu. Te pliki tylko czyta i nic nie wychodzi poza twój komputer. Konto wspólne dla wszystkich
 środowisk trafia na poziom główny pliku. Gdy konta się różnią, każde środowisko dostaje własne `host`, `username`
 i klucz hosta, a jego klucz wdrożeniowy trafia do `authorized_keys` jego konta. Plik zawsze zapisuje sam serwer, a
 nie alias z `~/.ssh/config`, więc CI nie potrzebuje `~/.ssh/config`.
 
-**Klucz dla każdego konta.** Przy kilku kontach MyDevil na jednym serwerze albo kilku kluczach w ssh-agent ssh
+**Klucz dla każdego konta.** Przy kilku kontach hostingu na jednym serwerze albo kilku kluczach w ssh-agent ssh
 podaje klucze po kolei, a serwer może przerwać logowanie, zanim dojdzie do właściwego. Wtedy w terminalu `init`
 pyta, którego klucza z `~/.ssh` używa konto (numer albo ścieżka; puste zostawia ssh bez zmian). Nie pyta, gdy twoja
 konfiguracja ssh już przypisuje kontu klucz (`IdentitiesOnly yes`). Odczytuje serwer tym kluczem, a po „tak”
@@ -161,7 +161,7 @@ Potem pokazuje pliki, które zapisze, i **zmiany na serwerze**, i pyta jeszcze r
   `devil www options example.com php_openbasedir <cel>:<cel>.shared:<twoje katalogi>`.
 
 Każdą zmianę można bezpiecznie powtórzyć. Na koniec `init` uruchamia `doctor`. Gdy w katalogu docelowym są już
-pliki, których nie wdrożyło to narzędzie (nowa strona MyDevil ma domyślny `index.html` z panelu), kolejne kroki
+pliki, których nie wdrożyło to narzędzie (nowa strona ma domyślny `index.html` z panelu), kolejne kroki
 każą dopisać `"adopt": true` do środowiska na pierwszy deploy i potem je usunąć ([MDD-407](errors.md#mdd-407)).
 
 Bez terminala (skrypty, agenci AI, CI) albo z `--yes` `init` o nic nie pyta i bierze odpowiedzi z flag. Brak
@@ -202,7 +202,7 @@ dla nowych plików.
 
 ### Nie masz konta
 
-Gdy `init` nie znajdzie na tym komputerze żadnego konta ani serwera MyDevil, a konta nie podasz (flagi,
+Gdy `init` nie znajdzie na tym komputerze żadnego konta ani serwera znanej marki, a konta nie podasz (flagi,
 `mydevil-deploy.json`), pytanie o konto ma jedną linię więcej: wpisz `nowe` (działa też `new`). Wtedy `init`
 pokazuje, gdzie zakłada się konto: w przeglądarce, na stronie marki (konto w systemie płatności, pakiet i płatność).
 Niczego tam nie wypełnia ani nie wysyła i nie łączy się z siecią. Wymienia MyDevil, SMALL.PL i hostUNO, marki jednego

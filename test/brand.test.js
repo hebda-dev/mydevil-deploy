@@ -4,7 +4,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
-import { brands, brandOf, serverNames } from '../src/brand.js';
+import { PLATFORM, brands, brandOf, brandNames, hostingName, serverNames } from '../src/brand.js';
 import { facts } from '../src/runtime.js';
 import { sshConfig } from '../src/init/server.js';
 
@@ -94,4 +94,31 @@ test('serverNames: every public server name of a brand, each recognised as that 
     }
   }
   assert.ok(serverNames(/** @type {any} */ (brandOf('s1.mydevil.net'))).includes('s1.mydevil.net'));
+});
+
+test('hostingName and brandNames: the brand of a host for messages, DevilWEB when unknown; all brands as one phrase', () => {
+  assert.equal(hostingName('s1.mydevil.net'), 'MyDevil');
+  assert.equal(hostingName('S3.SMALL.PL'), 'SMALL.PL');
+  assert.equal(hostingName('s0.hostuno.com'), 'hostUNO');
+  for (const host of ['mydevil', '192.0.2.10', 'example.com', '', undefined]) assert.equal(hostingName(host), PLATFORM);
+  assert.equal(PLATFORM, 'DevilWEB');
+  assert.equal(brandNames('en'), 'MyDevil, SMALL.PL or hostUNO');
+  assert.equal(brandNames('pl'), 'MyDevil, SMALL.PL albo hostUNO');
+});
+
+test('no text the tool shows names MyDevil alone: a brand comes from the host, the panel is DevilWEB (D23.5)', () => {
+  const root = path.join(import.meta.dirname, '..');
+  /** @param {string} dir @returns {string[]} */
+  const js = (dir) => fs.readdirSync(path.join(root, dir), { withFileTypes: true }).flatMap((e) =>
+    e.isDirectory() ? js(path.join(dir, e.name)) : e.name.endsWith('.js') ? [path.join(dir, e.name)] : []);
+  const offending = [];
+  for (const rel of [...js('src'), ...js('bin'), 'action.yml']) {
+    fs.readFileSync(path.join(root, rel), 'utf8').split('\n').forEach((line, i) => {
+      const code = line.trim();
+      // Comments may say what was seen on MyDevil; the product's own name (the action's name) stays (D23.3).
+      if (/^(\/\/|\*|\/\*|#)/.test(code) || code === "name: 'MyDevil Deploy'") return;
+      if (/MyDevil/.test(code) && !(code.includes('SMALL.PL') && code.includes('hostUNO'))) offending.push(`${rel}:${i + 1}: ${code}`);
+    });
+  }
+  assert.deepEqual(offending, [], 'name the brand of the host (hostingName), all brands, or the DevilWEB panel');
 });

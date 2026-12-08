@@ -14,7 +14,7 @@ export default definePreset({
   },
   detect: (p) => typeof p.pkg()?.scripts?.start === 'string' && !p.exists('composer.json'),
   notes: {
-    en: 'Choose the same Node.js version in the MyDevil panel as runtime.node; node_modules/ is installed on the server.',
-    pl: 'W panelu MyDevil wybierz tę samą wersję Node.js co w runtime.node; node_modules/ jest instalowany na serwerze.',
+    en: 'Choose the same Node.js version in the DevilWEB panel as runtime.node; node_modules/ is installed on the server.',
+    pl: 'W panelu DevilWEB wybierz tę samą wersję Node.js co w runtime.node; node_modules/ jest instalowany na serwerze.',
   },
 });

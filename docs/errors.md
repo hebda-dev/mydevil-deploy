@@ -23,7 +23,7 @@ below: each entry says what went wrong and how to fix it. A code never changes i
 
 ### MDD-105
 
-**Invalid username.** Use the MyDevil account login.
+**Invalid username.** Use the login of the hosting account, as in the DevilWEB panel.
 
 ### MDD-106
 
@@ -123,7 +123,7 @@ below: each entry says what went wrong and how to fix it. A code never changes i
 
 ### MDD-130
 
-**Invalid runtime.** Set runtime at the top level of the config file as an object of quoted versions available on MyDevil, e.g. { "php": "8.4", "node": "24" }.
+**Invalid runtime.** Set runtime at the top level of the config file as an object of quoted versions available on DevilWEB servers, e.g. { "php": "8.4", "node": "24" }.
 
 ### MDD-131
 
@@ -145,7 +145,7 @@ below: each entry says what went wrong and how to fix it. A code never changes i
 
 ### MDD-203
 
-**Invalid known_hosts.** Pass the server's known_hosts lines, e.g. the output of ssh-keyscan s1.mydevil.net checked against the fingerprint MyDevil publishes.
+**Invalid known_hosts.** Pass the server's known_hosts lines, e.g. the output of ssh-keyscan s1.mydevil.net checked against the fingerprint your hosting publishes on its Fingerprint help page.
 
 ### MDD-204
 
@@ -185,11 +185,11 @@ below: each entry says what went wrong and how to fix it. A code never changes i
 
 ### MDD-404
 
-**Unexpected output of devil.** MyDevil may have changed the devil tool. Set target and restart explicitly, and report it with the output (without your login or domains).
+**Unexpected output of devil.** The hosting may have changed the devil tool. Set target and restart explicitly, and report it with the output (without your login or domains).
 
 ### MDD-405
 
-**The website does not fit the settings.** Check domain against the MyDevil panel (devil www list): it must exist, and a site without a public directory (e.g. proxy) needs target.
+**The website does not fit the settings.** Check domain against the DevilWEB panel (devil www list): it must exist, and a site without a public directory (e.g. proxy) needs target.
 
 ### MDD-406
 
@@ -209,11 +209,11 @@ below: each entry says what went wrong and how to fix it. A code never changes i
 
 ### MDD-410
 
-**The website type does not match the preset.** Choose the preset made for this website type, or change the type in the MyDevil panel (e.g. a Node.js website for node@1).
+**The website type does not match the preset.** Choose the preset made for this website type, or change the type in the DevilWEB panel (e.g. a Node.js website for node@1).
 
 ### MDD-411
 
-**The lock cannot be created next to the target.** The directory that holds target (e.g. domains/example.com) must exist on the server and take new files: check target for a typo, add the website in the MyDevil panel first, or free some space if the account is over its quota.
+**The lock cannot be created next to the target.** The directory that holds target (e.g. domains/example.com) must exist on the server and take new files: check target for a typo, add the website in the DevilWEB panel first, or free some space if the account is over its quota.
 
 ## Databases (5xx)
 
@@ -238,7 +238,7 @@ below: each entry says what went wrong and how to fix it. A code never changes i
 
 ### MDD-604
 
-**The host key of the server is not known.** Connect once with ssh login@server and compare the fingerprint with the one MyDevil publishes; init copies the key you trust from known_hosts. Or run init with --no-server.
+**The host key of the server is not known.** Connect once with ssh login@server and compare the fingerprint with the one your hosting publishes on its Fingerprint help page; init copies the key you trust from known_hosts. Or run init with --no-server.
 
 ### MDD-605
 

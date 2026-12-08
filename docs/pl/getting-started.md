@@ -1,14 +1,14 @@
 # Szybki start
 
-Potrzebujesz konta na MyDevil.net z dostępem SSH. Nie masz jeszcze konta? [Załóż je na MyDevil.net z 20% zniżką](https://www.mydevil.net/pp/50Z9OOPPVA)
+Potrzebujesz konta na MyDevil.net, SMALL.PL albo hostUNO z dostępem SSH ([czym się różnią](hosting.md)). Nie masz jeszcze konta? [Załóż je na MyDevil.net z 20% zniżką](https://www.mydevil.net/pp/50Z9OOPPVA)
 albo uruchom `init` i przy pytaniu o konto wpisz `nowe`: pokaże, gdzie założyć konto na MyDevil, SMALL.PL albo
 hostUNO, z kodem polecającym i bez niego ([szczegóły](cli.md#nie-masz-konta)).
 
 ## Szybko: `init`
 
 1. **Zaufaj serwerowi raz.** Połącz się przez `ssh login@s1.mydevil.net` z zaufanej sieci i porównaj odcisk
-   klucza hosta z publikowanym przez MyDevil. `init` kopiuje zaufany klucz do pliku konfiguracyjnego; sam nigdy
-   go nie pobiera.
+   klucza hosta z tym, który publikuje twój hosting ([strony Fingerprint](hosting.md)). `init` kopiuje zaufany
+   klucz do pliku konfiguracyjnego; sam nigdy go nie pobiera.
 2. **Uruchom `init` w projekcie** (z zalogowanym [`gh`](https://cli.github.com/) albo
    [`glab`](https://gitlab.com/gitlab-org/cli) może sam zapisać klucz wdrożeniowy jako sekret CI):
 
@@ -52,7 +52,8 @@ ssh-keyscan -t ed25519 s1.mydevil.net
 ```
 
 **Porównaj odcisk** (`ssh-keygen -lf <(ssh-keyscan -t ed25519 s1.mydevil.net)`) z tym, który
-widzisz przy pierwszym ręcznym logowaniu z zaufanej sieci lub w dokumentacji/panelu MyDevil.
+widzisz przy pierwszym ręcznym logowaniu z zaufanej sieci albo na stronie Fingerprint twojego hostingu
+([linki](hosting.md)).
 Akcja **nigdy** nie robi `ssh-keyscan` sama i zawsze wymusza `StrictHostKeyChecking=yes` —
 to chroni przed atakiem MITM.
 
@@ -65,7 +66,9 @@ z regułami ochrony z sekcji [Utwardzanie klucza do deployu](security.md#utwardz
 |-------------------------|---------------------------------------|
 | `MYDEVIL_SSH_KEY`       | zawartość pliku `mydevil_deploy`      |
 | `MYDEVIL_KNOWN_HOSTS`   | linia z `ssh-keyscan`                 |
-| `MYDEVIL_USER`          | login MyDevil                         |
+| `MYDEVIL_USER`          | login twojego konta hostingu          |
+
+Na SMALL.PL i hostUNO nazwy są takie same ([nazwy z MyDevil](hosting.md#nazwy-z-mydevil)).
 
 ## 4. Workflow
 
@@ -124,8 +127,8 @@ Ruby, a na koniec odpytuje `https://example.com/`. Dla strony statycznej/PHP: `t
 
 ### Używaj npm z wersji Node.js Twojej strony
 
-Zwykłe `npm` albo `npx` w komendzie uruchamianej przez SSH należy do domyślnego Node.js na MyDevil
-(obecnie 22), niezależnie od wersji wybranej dla strony w panelu. Zamiast tego wywołuj `/usr/local/bin/npmNN`
+Zwykłe `npm` albo `npx` w komendzie uruchamianej przez SSH należy do domyślnego Node.js serwera
+(na MyDevil 22), niezależnie od wersji wybranej dla strony w panelu. Zamiast tego wywołuj `/usr/local/bin/npmNN`
 albo `/usr/local/bin/npxNN` z wersją strony, np. `npm24` dla Node.js 24. Taki npm stawia tę wersję Node.js
 na początku `PATH`, więc skrypty instalacyjne i moduły natywne (`bcrypt`, `sharp`, `better-sqlite3`, …)
 budują się dla wersji, na której działa aplikacja. Ze zwykłym `npm` zbudowałyby się dla Node.js 22 i mogłyby

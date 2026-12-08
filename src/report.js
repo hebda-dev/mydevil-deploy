@@ -78,7 +78,7 @@ function summaryMarkdown(s) {
       : r.status === 'skipped' ? `skipped: ${md(r.reason)}`
       : 'not run';
   return [
-    `### MyDevil deploy: ${title}`,
+    `### mydevil-deploy: ${title}`,
     '',
     '| | |',
     '|---|---|',

@@ -12,12 +12,13 @@ npx --yes mydevil-deploy@0.1.2 doctor --env production
 [ OK ] config   Ustawienia z mydevil-deploy.json są poprawne
 [ OK ] preset   Preset laravel@1 to najnowsza wersja
 [WARN] runtime  php 8.2 kończy wsparcie 2026-12-31 (za 29 dni)
-                → Ustaw runtime.php na 8.5 i tę samą wersję dla strony w panelu MyDevil.
+                → Ustaw runtime.php na 8.5 i tę samą wersję dla strony w panelu DevilWEB.
+[ OK ] hosting  s1.mydevil.net to serwer MyDevil
 [ OK ] ssh      Połączenie z s1.mydevil.net jako login; klucz hosta się zgadza
 [FAIL] site     MDD-410: example.com is a "php" website, but preset node@1 is made for "nodejs" websites
-                → Wybierz preset dla tego typu strony albo zmień typ w panelu MyDevil …
+                → Wybierz preset dla tego typu strony albo zmień typ w panelu DevilWEB …
 
-3 ok, ostrzeżenia: 1, błędy: 1
+4 ok, ostrzeżenia: 1, błędy: 1
 ```
 
 Każdy wynik to `OK`, ostrzeżenie albo błąd, z [kodem błędu](errors.md) tam, gdzie pasuje, i jednym zdaniem o
@@ -38,7 +39,7 @@ wyjścia to 1, gdy błąd jest w którymkolwiek środowisku. `--env` sprawdza je
 |---|---|
 | `config` | plik konfiguracyjny, jego środowisko i wszystkie ustawienia, jak `config validate` |
 | `preset` | czy jest nowsza wersja [presetu](presets.md); czy twoja lista (`exclude`, `shared`…) zastępuje listę presetu i pomija jego wpisy (zachowasz je przez [`"..."`](config.md#listy-zastąpić-czy-rozszerzyć)) |
-| `runtime` | każdą wersję z [runtime](config.md#wersje-runtimeów-i-placeholdery): ostrzeżenie od 90 dni przed końcem wsparcia (daty z endoflife.date, dołączone do paczki) i wersję, którą MyDevil wspiera najdłużej |
+| `runtime` | każdą wersję z [runtime](config.md#wersje-runtimeów-i-placeholdery): ostrzeżenie od 90 dni przed końcem wsparcia (daty z endoflife.date, dołączone do paczki) i dostępną wersję wspieraną najdłużej |
 | `workflow` | każdy krok w `.github/workflows/`, który używa tej akcji, i dołączenie `ci/gitlab.yml` w `.gitlab-ci.yml` muszą wskazywać pełne SHA commita, a nie tag ani gałąź |
 | `composer` | komenda z `composer install`, gdy źródło ma `composer.json`, a nie ma `composer.lock`: ostrzeżenie, bo każde wdrożenie instaluje wtedy najnowsze dozwolone wersje zamiast sprawdzonych |
 
@@ -49,6 +50,7 @@ albo `MYDEVIL_SSH_KEY` w CI) i tylko czyta:
 
 | Sprawdzenie | Co sprawdza |
 |---|---|
+| `hosting` | markę serwera po jego nazwie: MyDevil, SMALL.PL albo hostUNO ([Hosting](hosting.md)); alias z `~/.ssh/config` rozwija przez `ssh -G`. Marka jeszcze niesprawdzona na prawdziwym koncie mówi o tym, a serwer żadnej znanej marki to ostrzeżenie: deploy działa tam jak dotąd |
 | `ssh` | połączenie i klucz hosta |
 | `site` | stronę z `domain` w `devil www list` i jej typ względem presetu ([MDD-410](errors.md#mdd-410)) |
 | `runtime` | czy istnieją binarki wersji z runtime, np. `/usr/local/bin/npm24` |

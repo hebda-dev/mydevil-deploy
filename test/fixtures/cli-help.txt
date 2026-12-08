@@ -6,13 +6,13 @@ Usage: mydevil-deploy --host <host> --username <login> --target <dir> [options]
        mydevil-deploy releases [options]
        mydevil-deploy rollback [--to <id>] [--yes] [options]
 
-Deploys a local directory to MyDevil.net via rsync over SSH (unofficial).
+Deploys a local directory to MyDevil.net, SMALL.PL or hostUNO via rsync over SSH (unofficial).
 
 Connection:
-  --host <host>                MyDevil SSH server, e.g. s1.mydevil.net, or a Host alias
-                               from ~/.ssh/config (not with MYDEVIL_SSH_KEY)
+  --host <host>                SSH server, e.g. s1.mydevil.net, s1.small.pl, s1.hostuno.com,
+                               or a Host alias from ~/.ssh/config (not with MYDEVIL_SSH_KEY)
   --port <port>                SSH port (default 22)
-  --username, -u <login>       MyDevil account login
+  --username, -u <login>       Login of the hosting account
   --identity, -i <file>        Private key to use (default: ssh-agent / ~/.ssh/config)
   --known-hosts <file>         known_hosts file to verify the server with
                                (default: ~/.ssh/known_hosts; verification is always strict)
@@ -23,7 +23,7 @@ What and where:
                                disk; uncommitted changes stop it unless --allow-dirty
   --allow-dirty                With --source-git: upload the last commit even if tracked files have
                                uncommitted changes (they are left out)
-  --domain <domain>            Website as in the MyDevil panel; sets the defaults of
+  --domain <domain>            Website as in the DevilWEB panel; sets the defaults of
                                target, restart and health_url
   --target <dir>               Target directory on the server, relative to $HOME or absolute
   --strategy <atomic|sync>     atomic: upload a release to <target>.releases/<id> and swap it in (earlier
@@ -83,8 +83,8 @@ Config file (see https://mydevil-deploy.hebda.dev/config.html):
 Checks (nothing is changed; exit code 1 when there is an error):
   check                        The settings, preset, runtime versions (end of life) and the action pins
                                in .github/workflows, without connecting
-  doctor                       All of check, then read-only checks on the server: host key, website and
-                               its type, runtime binaries, target, lock, releases, free space
+  doctor                       All of check, then read-only checks on the server: hosting brand, host key,
+                               website and its type, runtime binaries, target, lock, releases, free space
     --lang <en|pl>             Language of the findings (default: from LANG)
 
 Releases (strategy atomic; take the same settings as a deployment):

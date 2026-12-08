@@ -2,7 +2,7 @@
 
 [English](../index.md) | **Polski**
 
-> **Projekt nieoficjalny.** Nie jest tworzony, rekomendowany ani wspierany przez MyDevil.net.
+> **Projekt nieoficjalny.** Nie jest tworzony, rekomendowany ani wspierany przez MyDevil.net, SMALL.PL ani hostUNO.
 >
 > **Linki partnerskie:** linki do MyDevil.net w tej dokumentacji są linkami partnerskimi — jeśli zarejestrujesz się
 > przez nie, autor projektu otrzyma prowizję, a Ty otrzymasz 20% zniżki na swoje nowe konto. `init` pokazuje taki
@@ -13,7 +13,8 @@
 > każda taka zmiana jest w [changelogu](../../CHANGELOG.md) (po angielsku) w sekcji **Breaking**, a ustawienie o zmienionej
 > nazwie kończy się błędem z podpowiedzią nowej nazwy.
 
-Bezpieczny deploy na hosting [MyDevil.net](https://www.mydevil.net/pp/50Z9OOPPVA) przez **rsync + SSH**, z
+Bezpieczny deploy na hosting [MyDevil.net](https://www.mydevil.net/pp/50Z9OOPPVA), a także na SMALL.PL i hostUNO na tej samej
+platformie DevilWEB ([szczegóły](hosting.md)), przez **rsync + SSH**, z
 atomowymi wydaniami, komendami przed i po włączeniu nowych plików oraz restartem aplikacji (`devil www restart`).
 Jedno narzędzie, gdziekolwiek budujesz kod:
 
@@ -42,7 +43,7 @@ zarówno w akcji, jak i w paczce npm.
 - **[Migracje bazy z automatyczną kopią](migrations.md):** działa z każdym narzędziem do migracji
   (Prisma, Knex, Laravel, Django, Alembic, …). MySQL i PostgreSQL są zrzucane tuż przed migracjami,
   a hasła do baz nigdy nie opuszczają serwera.
-- **Stworzona dla MyDevil:** `devil www restart` dla aplikacji Node.js, Python i Ruby oraz health check, który
+- **Stworzona dla hostingu na DevilWEB:** `devil www restart` dla aplikacji Node.js, Python i Ruby oraz health check, który
   przy okazji oszczędza pierwszemu odwiedzającemu zimny start.
 - **[Deploy z release'ów](releases.md):** przykładowy workflow wdraża po
   opublikowaniu release'u na GitHubie; ponowny deploy starszego tagu to Twój rollback.
@@ -71,6 +72,7 @@ Strony są pogrupowane tak samo jak menu [strony z dokumentacją](https://mydevi
 | Strona | Co zawiera |
 |---|---|
 | [Szybki start](getting-started.md) | klucz do deployu, klucz hosta, sekrety i pierwszy workflow |
+| [MyDevil, SMALL.PL i hostUNO](hosting.md) | trzy marki na DevilWEB: serwery, odciski kluczy, różnice |
 | [Presety](presets.md) | gotowe ustawienia dla Laravela, WordPressa, Django, Node.js, PHP i stron statycznych |
 | [Platformy CI](ci.md) | GitHub Actions, GitLab CI, Forgejo/Gitea Actions i Bitbucket Pipelines |
 | [Deploy przy GitHub Release](releases.md) | build i deploy w osobnych jobach, tagi wydań, rollback |
@@ -107,14 +109,14 @@ Strony są pogrupowane tak samo jak menu [strony z dokumentacją](https://mydevi
 
 Ten projekt jest darmowy i rozwijany w wolnym czasie. Jeśli oszczędza Ci czas, możesz pomóc w jego rozwoju:
 
-- **Daj gwiazdkę repozytorium** — dzięki temu inni użytkownicy MyDevil łatwiej go znajdą.
+- **Daj gwiazdkę repozytorium** — dzięki temu inni użytkownicy MyDevil, SMALL.PL i hostUNO łatwiej go znajdą.
 - **Załóż konto na MyDevil.net przez [ten link partnerski](https://www.mydevil.net/pp/50Z9OOPPVA).** Dostajesz 20% zniżki na nowe konto,
   a projekt otrzymuje prowizję, bez dodatkowych kosztów dla Ciebie.
 - **Zgłaszaj błędy i pomysły** w [Issues](https://github.com/hebda-dev/mydevil-deploy/issues). Problemy z bezpieczeństwem zgłaszaj
   [prywatnie](../../SECURITY.md).
 - **Współtwórz projekt:** pull requesty są mile widziane. Przed ich otwarciem uruchom `npm test` i nie dodawaj
   zależności npm.
-- **Poleć projekt** innym, którzy wdrażają na MyDevil.net.
+- **Poleć projekt** innym, którzy wdrażają na MyDevil.net, SMALL.PL albo hostUNO.
 
 ## Licencja
 

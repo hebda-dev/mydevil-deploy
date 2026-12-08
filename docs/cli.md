@@ -110,13 +110,13 @@ npx --yes mydevil-deploy@0.1.2 init
 **Each environment can use its own account**, for example staging on a test account and production on the
 client's. The account of the environment before is the default answer. `init` offers the accounts it finds on this
 computer, to choose by number: those in an existing `mydevil-deploy.json` and the `Host` entries of `~/.ssh/config`
-(also from `Include`) whose server is a MyDevil server; the MyDevil servers in your `known_hosts`, hashed ones too,
-are listed without a login. It only reads these files, and nothing leaves your computer. An account shared by all
+(also from `Include`) whose server belongs to MyDevil, SMALL.PL or hostUNO ([Hosting](hosting.md)); the servers of
+those brands in your `known_hosts`, hashed ones too, are listed without a login. It only reads these files, and nothing leaves your computer. An account shared by all
 environments goes to the top level of the file. When the accounts differ, each environment gets its own `host`,
 `username` and host key, and its deploy key goes to the `authorized_keys` of its own account. The file always
 holds the server itself, not a `~/.ssh/config` alias, so CI needs no `~/.ssh/config`.
 
-**A key for each account.** With several MyDevil accounts on one server, or several keys in your ssh-agent, ssh
+**A key for each account.** With several hosting accounts on one server, or several keys in your ssh-agent, ssh
 offers the keys one by one, and the server may end the login before it reaches the right one. Then, in a terminal,
 `init` asks which key of `~/.ssh` the account uses (a number or a path; empty leaves ssh as it is). It does not ask
 when your ssh setup already pins a key for the account (`IdentitiesOnly yes`). It reads the server with that key
@@ -160,7 +160,7 @@ Then it shows the files it will write and the **changes on the server**, and ask
   `devil www options example.com php_openbasedir <target>:<target>.shared:<your directories>`.
 
 Every change can run again safely. At the end `init` runs `doctor`. When the target already holds files this tool
-did not deploy (a new MyDevil website has the panel's default `index.html`), the next steps say to add
+did not deploy (a new website has the panel's default `index.html`), the next steps say to add
 `"adopt": true` to the environment for the first deployment and remove it afterwards
 ([MDD-407](errors.md#mdd-407)).
 
@@ -203,7 +203,7 @@ the new files.
 
 ### No account yet
 
-When `init` finds no account or MyDevil server on this computer and none is given (flags, `mydevil-deploy.json`),
+When `init` finds no account or server of a known brand on this computer and none is given (flags, `mydevil-deploy.json`),
 the account question has one more line: type `new` (`nowe` works too). `init` then shows where an account is
 created: in your browser, on the brand's website (an account in the payment system, a package and the payment). It
 fills in and sends nothing there and makes no network request. It lists MyDevil, SMALL.PL and hostUNO, brands of one

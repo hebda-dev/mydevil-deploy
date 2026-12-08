@@ -27,7 +27,7 @@ A preset holds the settings for a common kind of site, so the config file only a
   [placeholders](config.md#runtime-versions-and-placeholders). Your own `runtime` overrides that version, e.g.
   `"runtime": { "php": "8.3" }` with `php@1`.
 - **The website type is checked.** With `domain`, the deployment stops before the upload if the website in the
-  MyDevil panel is of another type than the preset is made for ([MDD-410](errors.md#mdd-410)).
+  DevilWEB panel is of another type than the preset is made for ([MDD-410](errors.md#mdd-410)).
 - `preset` belongs to the top level of the file and applies to every environment.
 
 ## `static@1`
@@ -44,7 +44,7 @@ earlier step of the job; the contents of `dist/` are uploaded.
 
 A PHP site in `public_html`. When the project has a `composer.json`, its dependencies are installed on the
 server from `composer.lock`, with the chosen PHP, so `vendor/` is never uploaded. Choose the same PHP version
-for the website in the MyDevil panel as `runtime.php`: Composer installs packages for that version, and its
+for the website in the DevilWEB panel as `runtime.php`: Composer installs packages for that version, and its
 platform check stops the site when the website runs another one.
 
 | Setting | Value |
@@ -58,7 +58,7 @@ platform check stops the site when the website runs another one.
 
 A Node.js application (a "Node.js" website, in `public_nodejs`). Dependencies are installed on the server
 with the npm of the chosen Node.js version, and `devil` restarts the application after the swap. Choose the
-same Node.js version in the MyDevil panel as `runtime.node`: native modules are built for that version.
+same Node.js version in the DevilWEB panel as `runtime.node`: native modules are built for that version.
 
 | Setting | Value |
 |---|---|
@@ -107,7 +107,7 @@ migrations run before the swap, the caches are built after it.
 
 Before the first deployment:
 
-1. Set the website's PHP version in the MyDevil panel to `runtime.php` (8.4), as with `php@1`.
+1. Set the website's PHP version in the DevilWEB panel to `runtime.php` (8.4), as with `php@1`.
 2. Put the production `.env` on the server, at `domains/example.com/public_html.shared/.env` (mode `600`).
    The local `.env` is never uploaded.
 3. Let PHP read the shared directory: `php_openbasedir`, as described in [Shared paths](atomic.md#shared-paths).

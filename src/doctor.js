@@ -1,8 +1,9 @@
 // @ts-check
 // mydevil-deploy check and doctor (design: m3-config-presets-plan.md §5). check works offline, without a key: the
 // settings, the preset, the runtime versions and the action pins in the workflows. doctor adds read-only checks on
-// the server over the user's SSH connection: the host key, the website and its type, the runtime binaries, the
-// target directory, the lock, the releases and the free space. Nothing here changes anything, locally or remotely.
+// the server over the user's SSH connection: the hosting brand of the server, the host key, the website and its type,
+// the runtime binaries, the target directory, the lock, the releases and the free space. Nothing here changes
+// anything, locally or remotely.
 // Every finding is ok, warning or error, with an error code where one applies and one sentence on how to fix it.
 import fs from 'node:fs';
 import path from 'node:path';
@@ -18,6 +19,7 @@ import { binariesScript, sizeScript, freeSpaceScript } from './remote/doctor.js'
 import { deployKeysScript } from './remote/init.js';
 import { setTarget, lockOwner } from './deploy.js';
 import { INHERIT, listItems } from './config.js';
+import { PLATFORM, brandOf, brandNames, hostingName } from './brand.js';
 
 /**
  * @typedef {'ok' | 'warning' | 'error'} Status
@@ -81,7 +83,8 @@ function offlineChecks({ load, where, cwd, today, lang, workflows = true }) {
   }
 
   findings.push(...composerLockFindings(resolved, cwd, lang));
-  for (const [name, version] of Object.entries(resolved.runtime)) findings.push(runtimeFinding(name, version, today, lang));
+  const hosting = hostingName(String(resolved.values.host ?? ''));
+  for (const [name, version] of Object.entries(resolved.runtime)) findings.push(runtimeFinding(name, version, today, lang, hosting));
   if (workflows) findings.push(...workflowFindings(cwd, lang));
   return { findings, resolved, cfg };
 }
@@ -141,14 +144,15 @@ function presetListFindings(resolved, lang) {
  * @param {string} version
  * @param {Date} today
  * @param {Lang} lang
+ * @param {string} [hosting] the brand of the host, or DevilWEB (hostingName in src/brand.js)
  * @returns {Finding}
  */
-function runtimeFinding(name, version, today, lang) {
+function runtimeFinding(name, version, today, lang, hosting = PLATFORM) {
   const f = facts().runtimes[name];
   const eol = f.eol[version];
   const newest = f.versions.reduce((best, v) => (f.eol[v] > f.eol[best] ? v : best), version);
   const days = Math.ceil((Date.parse(`${eol}T00:00:00Z`) - today.getTime()) / DAY);
-  const vars = { name, version, eol, days, newest };
+  const vars = { name, version, eol, days, newest, hosting };
   if (days < 0) return { status: 'warning', check: 'runtime', message: t(lang, 'runtime.past', vars), fix: t(lang, 'runtime.fix', vars) };
   if (days <= EOL_WARNING_DAYS) return { status: 'warning', check: 'runtime', message: t(lang, 'runtime.soon', vars), fix: t(lang, 'runtime.fix', vars) };
   return { status: 'ok', check: 'runtime', message: t(lang, newest === version ? 'runtime.ok' : 'runtime.newer', vars) };
@@ -200,15 +204,33 @@ function workflowFindings(cwd, lang) {
 }
 
 /**
- * Read-only checks on the server. `capture` runs one command over SSH and returns its output (it throws an
- * MddError when ssh fails). A failed connection ends the checks; any other failure is one error finding.
+ * The hosting brand of the server (D23.2), from the name ssh connects to: `hostname` is the host after ~/.ssh/config
+ * (an alias resolved), `host` the setting. A brand not yet tried on a real account says so; a host of no known brand
+ * is a warning only, because a deployment there works as before.
  *
- * @param {{ cfg: any, resolved: Resolved, capture: (cmd: string) => Promise<string>, lang: Lang, today?: Date }} opts
+ * @param {{ host: string, hostname?: string, lang: Lang }} o
+ * @returns {Finding}
+ */
+function hostingFinding({ host, hostname = host, lang }) {
+  const shown = hostname.toLowerCase() === host.toLowerCase() ? host : `${host} (${hostname})`;
+  const brand = brandOf(hostname);
+  if (!brand) {
+    return { status: 'warning', check: 'hosting', message: t(lang, 'hosting.unknown', { host: shown, brands: brandNames(lang) }), fix: t(lang, 'hosting.unknown.fix') };
+  }
+  return { status: 'ok', check: 'hosting', message: t(lang, brand.checked_on_account ? 'hosting.ok' : 'hosting.untested', { host: shown, brand: brand.name }) };
+}
+
+/**
+ * Read-only checks on the server. `capture` runs one command over SSH and returns its output (it throws an
+ * MddError when ssh fails). A failed connection ends the checks; any other failure is one error finding. `hostname`
+ * is the host ssh really connects to, when the setting is a ~/.ssh/config alias.
+ *
+ * @param {{ cfg: any, resolved: Resolved, capture: (cmd: string) => Promise<string>, lang: Lang, today?: Date, hostname?: string }} opts
  * @returns {Promise<Finding[]>}
  */
-async function remoteChecks({ cfg, resolved, capture, lang, today = new Date() }) {
+async function remoteChecks({ cfg, resolved, capture, lang, today = new Date(), hostname = cfg.host }) {
   /** @type {Finding[]} */
-  const findings = [];
+  const findings = [hostingFinding({ host: cfg.host, hostname, lang })];
   /** @param {string} check @param {() => Promise<void>} fn */
   const guarded = async (check, fn) => {
     try {
@@ -350,4 +372,4 @@ function formatFindings(findings, lang) {
   return `${[...lines, '', t(lang, 'summary', countFindings(findings))].join('\n')}\n`;
 }
 
-export { offlineChecks, remoteChecks, runtimeFinding, workflowFindings, countFindings, formatFindings, EOL_WARNING_DAYS };
+export { offlineChecks, remoteChecks, hostingFinding, runtimeFinding, workflowFindings, countFindings, formatFindings, EOL_WARNING_DAYS };

@@ -47,14 +47,17 @@ test('runtimeFinding: past end of life and the next 90 days are warnings, with t
   const past = runtimeFinding('php', '8.1', day('2026-12-02'), 'en');
   assert.equal(past.status, 'warning');
   assert.equal(past.message, 'php 8.1 reached its end of life on 2025-12-31');
-  assert.equal(past.fix, 'Set runtime.php to 8.5 and the same version for the website in the MyDevil panel.');
+  assert.equal(past.fix, 'Set runtime.php to 8.5 and the same version for the website in the DevilWEB panel.');
   const soon = runtimeFinding('php', '8.2', day('2026-12-02'), 'pl');
   assert.equal(soon.status, 'warning');
   assert.equal(soon.message, 'php 8.2 kończy wsparcie 2026-12-31 (za 29 dni)');
   assert.equal(runtimeFinding('node', '22', day('2027-01-30'), 'en').status, 'warning', `${EOL_WARNING_DAYS} days before`);
   assert.equal(runtimeFinding('node', '22', day('2027-01-29'), 'en').status, 'ok');
-  assert.equal(runtimeFinding('node', '26', day('2026-12-02'), 'en').message, 'node 26 is on MyDevil, supported until 2029-04-30');
-  assert.equal(runtimeFinding('python', '3.13', day('2026-12-02'), 'en').message, 'python 3.13 is on MyDevil, supported until 2029-10-31; 3.15 is supported longer');
+  assert.equal(runtimeFinding('node', '26', day('2026-12-02'), 'en', 'MyDevil').message, 'node 26 is on MyDevil, supported until 2029-04-30');
+  // The brand of the host names the hosting; without one (an alias, another domain) it is the platform.
+  assert.equal(runtimeFinding('node', '26', day('2026-12-02'), 'pl', 'SMALL.PL').message, 'node 26 jest na SMALL.PL, wspierany do 2029-04-30');
+  assert.equal(runtimeFinding('node', '26', day('2026-12-02'), 'en').message, 'node 26 is on DevilWEB, supported until 2029-04-30');
+  assert.equal(runtimeFinding('python', '3.13', day('2026-12-02'), 'en', 'hostUNO').message, 'python 3.13 is on hostUNO, supported until 2029-10-31; 3.15 is supported longer');
 });
 
 test('workflowFindings: a tag or branch is a warning, a commit SHA is fine; no workflows, no findings', () => {
@@ -97,13 +100,13 @@ test('workflowFindings: a tag or branch is a warning, a commit SHA is fine; no w
 
 test('offlineChecks: an invalid configuration is one error with its code and fix; nothing else is checked', () => {
   const r = offlineChecks({
-    load: () => { throw new MddError('MDD-130', 'node 14 is not available on MyDevil (f)'); },
+    load: () => { throw new MddError('MDD-130', 'node 14 is not available on DevilWEB servers (f)'); },
     where: 'f', cwd: os.tmpdir(), today: new Date(), lang: 'pl',
   });
   assert.equal(r.resolved, null);
   assert.deepEqual(r.findings, [{
-    status: 'error', check: 'config', code: 'MDD-130', message: 'node 14 is not available on MyDevil (f)',
-    fix: 'Ustaw runtime na najwyższym poziomie pliku konfiguracyjnego jako obiekt wersji dostępnych na MyDevil, w cudzysłowach, np. { "php": "8.4", "node": "24" }.',
+    status: 'error', check: 'config', code: 'MDD-130', message: 'node 14 is not available on DevilWEB servers (f)',
+    fix: 'Ustaw runtime na najwyższym poziomie pliku konfiguracyjnego jako obiekt wersji dostępnych na serwerach DevilWEB, w cudzysłowach, np. { "php": "8.4", "node": "24" }.',
   }]);
   assert.throws(() => offlineChecks({ load: () => { throw new TypeError('bug'); }, where: 'f', cwd: os.tmpdir(), today: new Date(), lang: 'en' }), TypeError);
 });
@@ -158,7 +161,7 @@ test('remoteChecks: a fake server answers each read-only command; findings for e
   const statuses = (findings) => findings.map((f) => `${f.check}:${f.status}`);
 
   let f = await remoteChecks({ cfg: cfg(), resolved, capture: server({}), lang: 'en' });
-  assert.deepEqual(statuses(f), ['ssh:ok', 'site:ok', 'runtime:ok', 'target:ok', 'lock:ok', 'releases:ok', 'disk:ok', 'shared:ok']);
+  assert.deepEqual(statuses(f), ['hosting:ok', 'ssh:ok', 'site:ok', 'runtime:ok', 'target:ok', 'lock:ok', 'releases:ok', 'disk:ok', 'shared:ok']);
   assert.match(f.at(-1).message, /PHP reads domains\/example\.com\/public_html\.shared only when php_openbasedir lists it/);
 
   // Files the tool did not deploy, a failed release kept, little free space.
@@ -172,18 +175,18 @@ test('remoteChecks: a fake server answers each read-only command; findings for e
     }),
     lang: 'en',
   });
-  assert.deepEqual(statuses(f), ['ssh:ok', 'site:ok', 'runtime:ok', 'target:warning', 'lock:ok', 'releases:ok', 'releases:warning', 'disk:warning', 'shared:ok']);
-  assert.equal(f[3].code, 'MDD-407');
-  assert.match(f[3].message, /\(index\.php, wp-config\.php\)$/);
-  assert.equal(f[5].message, '2 kept release(s), 200 MB in domains/example.com/public_html.releases');
-  assert.equal(f[6].message, 'Failed release(s) kept: 20261201-100000-ab12');
-  assert.equal(f[7].message, 'Only 1 MB free on the account’s disk; a deployment needs about 300 MB');
+  assert.deepEqual(statuses(f), ['hosting:ok', 'ssh:ok', 'site:ok', 'runtime:ok', 'target:warning', 'lock:ok', 'releases:ok', 'releases:warning', 'disk:warning', 'shared:ok']);
+  assert.equal(f[4].code, 'MDD-407');
+  assert.match(f[4].message, /\(index\.php, wp-config\.php\)$/);
+  assert.equal(f[6].message, '2 kept release(s), 200 MB in domains/example.com/public_html.releases');
+  assert.equal(f[7].message, 'Failed release(s) kept: 20261201-100000-ab12');
+  assert.equal(f[8].message, 'Only 1 MB free on the account’s disk; a deployment needs about 300 MB');
 
   // With adopt (or strategy sync) existing files are fine; sync has no releases and no shared reminder.
   f = await remoteChecks({ cfg: cfg({ adopt: true }), resolved, capture: server({ target: 'UNMANAGED\nindex.php\n' }), lang: 'en' });
   assert.equal(f.find((x) => x.check === 'target').status, 'ok');
   f = await remoteChecks({ cfg: cfg({ atomic: false, shared: [], preset: null }), resolved: { runtime: {} }, capture: server({ target: 'UNMANAGED\nx\n' }), lang: 'en' });
-  assert.deepEqual(statuses(f), ['ssh:ok', 'site:ok', 'target:ok', 'lock:ok', 'disk:ok']);
+  assert.deepEqual(statuses(f), ['hosting:ok', 'ssh:ok', 'site:ok', 'target:ok', 'lock:ok', 'disk:ok']);
 
   // The directory of the target missing (a typo in target): a deployment could not even take the lock.
   f = await remoteChecks({ cfg: cfg(), resolved, capture: server({ target: 'MISSING\n', lock: 'NODIR\n' }), lang: 'en' });
@@ -197,18 +200,35 @@ test('remoteChecks: a fake server answers each read-only command; findings for e
 
   // A failed connection ends the checks; a strange answer counts as one too.
   f = await remoteChecks({ cfg: cfg(), resolved, capture: async () => { throw new MddError('MDD-401', 'ssh exited with 255'); }, lang: 'en' });
-  assert.deepEqual(f.map((x) => [x.check, x.status, x.code]), [['ssh', 'error', 'MDD-401']]);
+  assert.deepEqual(f.map((x) => [x.check, x.status, x.code]), [['hosting', 'ok', undefined], ['ssh', 'error', 'MDD-401']]);
   f = await remoteChecks({ cfg: cfg(), resolved, capture: server({ ssh: 'Welcome!\n' }), lang: 'en' });
-  assert.deepEqual(statuses(f), ['ssh:error']);
+  assert.deepEqual(statuses(f), ['hosting:ok', 'ssh:error']);
 
   // A website that does not exist: no target to look at, so the server checks stop there.
   f = await remoteChecks({ cfg: cfg({ domain: 'other.com' }), resolved, capture: server({}), lang: 'en' });
-  assert.deepEqual(statuses(f), ['ssh:ok', 'site:error']);
+  assert.deepEqual(statuses(f), ['hosting:ok', 'ssh:ok', 'site:error']);
   // With a target set, the other checks still run.
   const withTarget = cfg({ domain: 'other.com', target: 'domains/other.com/public_html', paths: atomicPaths('domains/other.com/public_html') });
   f = await remoteChecks({ cfg: withTarget, resolved, capture: server({}), lang: 'en' });
-  assert.equal(f[1].status, 'error');
-  assert.ok(f.length > 3);
+  assert.equal(f[2].status, 'error');
+  assert.ok(f.length > 4);
+});
+
+test('hostingFinding: the brand from the server name, an alias resolved by ssh, an unknown host a warning', async () => {
+  const { hostingFinding } = await import('../src/doctor.js');
+  assert.deepEqual(hostingFinding({ host: 's1.mydevil.net', lang: 'en' }), { status: 'ok', check: 'hosting', message: 's1.mydevil.net is a MyDevil server' });
+  // A brand not yet tried on a real account (checked_on_account: null) says so.
+  const small = hostingFinding({ host: 'S2.Small.PL', lang: 'pl' });
+  assert.equal(small.status, 'ok');
+  assert.equal(small.message, 'S2.Small.PL to serwer SMALL.PL; mydevil-deploy nie był jeszcze sprawdzony na koncie SMALL.PL, więc zgłoś, jeśli coś działa inaczej');
+  // An alias of ~/.ssh/config: the name ssh resolves decides, and both are shown.
+  assert.match(hostingFinding({ host: 'uno', hostname: 's0.hostuno.com', lang: 'en' }).message, /^uno \(s0\.hostuno\.com\) is a hostUNO server; /);
+  const unknown = hostingFinding({ host: 'mydevil', hostname: '192.0.2.10', lang: 'en' });
+  assert.deepEqual([unknown.status, unknown.message], ['warning', 'mydevil (192.0.2.10) is not a server of MyDevil, SMALL.PL or hostUNO']);
+  assert.match(unknown.fix, /^mydevil-deploy is made for hosting on DevilWEB/);
+  assert.equal(hostingFinding({ host: 'example.com', lang: 'pl' }).message, 'example.com nie jest serwerem MyDevil, SMALL.PL albo hostUNO');
+  // A look-alike domain is no brand.
+  assert.equal(hostingFinding({ host: 's1.notmydevil.net', lang: 'en' }).status, 'warning');
 });
 
 test('remoteChecks: deploy keys made by init, by their expiry date', async () => {

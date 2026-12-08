@@ -12,12 +12,13 @@ npx --yes mydevil-deploy@0.1.2 doctor --env production
 [ OK ] config   Settings from mydevil-deploy.json are valid
 [ OK ] preset   Preset laravel@1 is the newest version
 [WARN] runtime  php 8.2 reaches its end of life on 2026-12-31 (in 29 days)
-                → Set runtime.php to 8.5 and the same version for the website in the MyDevil panel.
+                → Set runtime.php to 8.5 and the same version for the website in the DevilWEB panel.
+[ OK ] hosting  s1.mydevil.net is a MyDevil server
 [ OK ] ssh      Connected to s1.mydevil.net as login; the host key matches
 [FAIL] site     MDD-410: example.com is a "php" website, but preset node@1 is made for "nodejs" websites
-                → Choose the preset made for this website type, or change the type in the MyDevil panel …
+                → Choose the preset made for this website type, or change the type in the DevilWEB panel …
 
-3 ok, 1 warning(s), 1 error(s)
+4 ok, 1 warning(s), 1 error(s)
 ```
 
 Each finding is `OK`, a warning or an error, with an [error code](errors.md) where one applies and one sentence
@@ -37,7 +38,7 @@ before. A deployment, `releases`, `rollback` and `unlock` still need `--env`.
 |---|---|
 | `config` | the config file, its environment and all settings, as `config validate` |
 | `preset` | whether a newer version of the [preset](presets.md) exists; whether your list (`exclude`, `shared`…) replaces the preset's and leaves out some of its entries (keep them with [`"..."`](config.md#lists-replace-or-extend)) |
-| `runtime` | each [runtime](config.md#runtime-versions-and-placeholders) version: a warning from 90 days before its end of life (dates from endoflife.date, shipped with the package), and the version MyDevil supports longest |
+| `runtime` | each [runtime](config.md#runtime-versions-and-placeholders) version: a warning from 90 days before its end of life (dates from endoflife.date, shipped with the package), and the available version supported longest |
 | `workflow` | every step in `.github/workflows/` that uses this action, and the include of `ci/gitlab.yml` in `.gitlab-ci.yml`, must name a full commit SHA, not a tag or a branch |
 | `composer` | a command that runs `composer install` while the source has `composer.json` but no `composer.lock`: a warning, because every deployment then installs the newest versions allowed instead of the ones you tested |
 
@@ -48,6 +49,7 @@ before. A deployment, `releases`, `rollback` and `unlock` still need `--env`.
 
 | Check | What it looks at |
 |---|---|
+| `hosting` | the brand of the server, from its name: MyDevil, SMALL.PL or hostUNO ([Hosting](hosting.md)); a `~/.ssh/config` alias is resolved with `ssh -G`. A brand not yet tested on a real account says so, and a server of no known brand is a warning: a deployment there works as before |
 | `ssh` | the connection and the host key |
 | `site` | the website of `domain` in `devil www list`, and its type against the preset ([MDD-410](errors.md#mdd-410)) |
 | `runtime` | that the binaries of the runtime versions exist, e.g. `/usr/local/bin/npm24` |

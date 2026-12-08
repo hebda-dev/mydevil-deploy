@@ -2,14 +2,14 @@
 
 | Parametr              | Wymagany | Domyślnie            | Opis |
 |-----------------------|----------|----------------------|------|
-| `host`                | tak¹     |                      | np. `s1.mydevil.net` |
+| `host`                | tak¹     |                      | np. `s1.mydevil.net`, `s1.small.pl` albo `s1.hostuno.com` ([Hosting](hosting.md)) |
 | `port`                | nie      | `22`                 | port SSH |
-| `username`            | tak¹     |                      | login MyDevil |
+| `username`            | tak¹     |                      | login konta hostingu |
 | `ssh_private_key`     | tak      |                      | klucz prywatny (bez hasła), z `secrets` |
 | `known_hosts`         | tak¹     |                      | wpis(y) known_hosts serwera; publiczne, więc mogą być w pliku konfiguracyjnym |
 | `source`              | nie      | `.`                  | katalog w workspace; wysyłana jest jego **zawartość** |
 | `source_git`          | nie      | `false`              | wyślij ostatni commit katalogu `source` (`git archive HEAD`) zamiast plików z dysku — zob. [Wysyłka ostatniego commita](cli.md#wysyłka-ostatniego-commita) |
-| `domain`              | nie      |                      | strona tak jak w panelu MyDevil, np. `example.com`; ustala domyślne `target`, `restart` i `health_url` |
+| `domain`              | nie      |                      | strona tak jak w panelu DevilWEB, np. `example.com`; ustala domyślne `target`, `restart` i `health_url` |
 | `target`              | tak albo `domain` |                      | katalog na serwerze, względny do `$HOME` lub absolutny; z `domain` domyślnie katalog publiczny strony |
 | `strategy`            | nie      | `atomic`             | `atomic`: wysyłka nowego wydania do `<target>.releases/<id>`, potem podmiana katalogów — patrz [Deploy atomowy](atomic.md); `sync`: wysyłka prosto do katalogu docelowego |
 | `keep_releases`       | nie      | `2`                  | tylko `strategy: atomic`: liczba poprzednich wydań w `<target>.releases` (1–20); każde to pełna kopia strony |

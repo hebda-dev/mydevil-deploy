@@ -32,12 +32,12 @@ const SETTINGS = Object.freeze([
       required: false,
       default: '',
       description:
-        'MyDevil SSH server, e.g. s1.mydevil.net',
+        'SSH server of MyDevil, SMALL.PL or hostUNO, e.g. s1.mydevil.net, s1.small.pl or s1.hostuno.com',
     },
-    cli: { arg: '<host>', help: ['MyDevil SSH server, e.g. s1.mydevil.net, or a Host alias', 'from ~/.ssh/config (not with MYDEVIL_SSH_KEY)'] },
+    cli: { arg: '<host>', help: ['SSH server, e.g. s1.mydevil.net, s1.small.pl, s1.hostuno.com,', 'or a Host alias from ~/.ssh/config (not with MYDEVIL_SSH_KEY)'] },
     summary: {
-      en: 'e.g. `s1.mydevil.net`',
-      pl: 'np. `s1.mydevil.net`',
+      en: 'e.g. `s1.mydevil.net`, `s1.small.pl` or `s1.hostuno.com`',
+      pl: 'np. `s1.mydevil.net`, `s1.small.pl` albo `s1.hostuno.com`',
     },
   },
   {
@@ -63,12 +63,12 @@ const SETTINGS = Object.freeze([
       required: false,
       default: '',
       description:
-        'MyDevil account login',
+        'Login of the hosting account, as in the DevilWEB panel',
     },
-    cli: { short: 'u', arg: '<login>', help: ['MyDevil account login'] },
+    cli: { short: 'u', arg: '<login>', help: ['Login of the hosting account'] },
     summary: {
-      en: 'MyDevil login',
-      pl: 'login MyDevil',
+      en: 'login of the hosting account',
+      pl: 'login konta hostingu',
     },
   },
   {
@@ -143,12 +143,12 @@ const SETTINGS = Object.freeze([
       required: false,
       default: '',
       description:
-        'The website as in the MyDevil panel, e.g. example.com. It is looked up with "devil www list" before anything changes on the server, and sets the defaults of target (the site\'s public directory), restart and health_url (https://<domain>/).',
+        'The website as in the DevilWEB panel, e.g. example.com. It is looked up with "devil www list" before anything changes on the server, and sets the defaults of target (the site\'s public directory), restart and health_url (https://<domain>/).',
     },
-    cli: { arg: '<domain>', help: ['Website as in the MyDevil panel; sets the defaults of', 'target, restart and health_url'] },
+    cli: { arg: '<domain>', help: ['Website as in the DevilWEB panel; sets the defaults of', 'target, restart and health_url'] },
     summary: {
-      en: 'website as in the MyDevil panel, e.g. `example.com`; sets the defaults of `target`, `restart` and `health_url`',
-      pl: 'strona tak jak w panelu MyDevil, np. `example.com`; ustala domyślne `target`, `restart` i `health_url`',
+      en: 'website as in the DevilWEB panel, e.g. `example.com`; sets the defaults of `target`, `restart` and `health_url`',
+      pl: 'strona tak jak w panelu DevilWEB, np. `example.com`; ustala domyślne `target`, `restart` i `health_url`',
     },
   },
   {

@@ -36,7 +36,7 @@ test('summaryMarkdown: title, the facts that are known, every step, and the erro
     steps: [{ step: 'preflight', status: 'done', ms: 1234 }, { step: 'migrate', status: 'skipped', reason: 'migrate_command not set' }],
   };
   const ok = summaryMarkdown({ ...base, url: 'https://example.com/', changed_files: 3, health: { url: 'https://example.com/', status: 200 }, db_backup_file: 'b/x.sql.gz' });
-  assert.match(ok, /^### MyDevil deploy: Deployed$/m);
+  assert.match(ok, /^### mydevil-deploy: Deployed$/m);
   assert.match(ok, /^\| Health check \| HTTP 200 from https:\/\/example\.com\/ \|$/m);
   assert.match(ok, /^\| Database backup \| &#126;\/b\/x\.sql\.gz \|$/m);
   assert.match(ok, /^\| preflight \| done \| 1\.2 s \|$/m);
@@ -44,14 +44,14 @@ test('summaryMarkdown: title, the facts that are known, every step, and the erro
   const quiet = summaryMarkdown(base);
   assert.doesNotMatch(quiet, /URL|Changed files|Health|Database/);
   const dry = summaryMarkdown({ ...base, dry_run: true, changed_files: 1, steps: [{ step: 'prepare', status: 'planned', plan: 'run prepare_command' }] });
-  assert.match(dry, /^### MyDevil deploy: Dry run$/m);
+  assert.match(dry, /^### mydevil-deploy: Dry run$/m);
   assert.match(dry, /^\| Files that would change \| 1 \|$/m);
   assert.match(dry, /^\| prepare \| would run prepare&#95;command \| \|$/m);
   assert.match(summaryMarkdown({ ...base, dry_run: true, ok: false }), /Dry run failed/);
   const failed = summaryMarkdown({ ...base, ok: false, error: { code: 'MDD-302', message: 'a|b.pem' } });
-  assert.match(failed, /^### MyDevil deploy: Deployment failed \(MDD-302\)$/m);
+  assert.match(failed, /^### mydevil-deploy: Deployment failed \(MDD-302\)$/m);
   assert.match(failed, /^\*\*Error:\*\* MDD-302: a&#124;b\.pem$/m);
-  assert.match(summaryMarkdown({ ...base, ok: false }), /^### MyDevil deploy: Deployment failed$/m);
+  assert.match(summaryMarkdown({ ...base, ok: false }), /^### mydevil-deploy: Deployment failed$/m);
 });
 
 test('isChangedFileLine: sent and deleted files count; directories and unchanged content do not', () => {

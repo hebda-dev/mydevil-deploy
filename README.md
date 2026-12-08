@@ -9,7 +9,7 @@
 
 **English** | [Polski](README.pl.md)
 
-> **Unofficial.** This project is not created, endorsed, or supported by MyDevil.net.
+> **Unofficial.** This project is not created, endorsed, or supported by MyDevil.net, SMALL.PL or hostUNO.
 >
 > **Referral links:** links to MyDevil.net in this documentation are referral links — if you sign up through them,
 > the author of this project receives a commission, and you get a 20% discount on your new account. `init` shows
@@ -20,7 +20,8 @@
 > change is listed under **Breaking** in the [changelog](CHANGELOG.md), and a renamed setting fails with an error that
 > names the new one.
 
-Secure deployments to [MyDevil.net](https://www.mydevil.net/pp/50Z9OOPPVA) hosting via **rsync over SSH**, with
+Secure deployments to [MyDevil.net](https://www.mydevil.net/pp/50Z9OOPPVA) hosting, and to SMALL.PL and hostUNO on the same
+DevilWEB platform ([details](docs/hosting.md)), via **rsync over SSH**, with
 atomic releases, commands before and after the new files go live, and application restart (`devil www restart`).
 One tool, wherever your code is built:
 
@@ -48,7 +49,7 @@ action and in the npm package alike.
 - **[Database migrations with automatic backup](docs/migrations.md):** works with any migration tool
   (Prisma, Knex, Laravel, Django, Alembic, …). MySQL and PostgreSQL are dumped right before migrations,
   and database passwords never leave the server.
-- **Built for MyDevil:** `devil www restart` for Node.js, Python and Ruby apps, plus a health check request
+- **Built for DevilWEB hosting:** `devil www restart` for Node.js, Python and Ruby apps, plus a health check request
   that also spares the first visitor the cold start.
 - **[Release-based deploys](docs/releases.md):** an example workflow deploys when you
   publish a GitHub release; redeploying an older tag is your rollback.
@@ -134,7 +135,7 @@ lists them: add what the server must keep to `exclude`, or set `adopt: true` onc
 With `domain`, the tool checks the website with `devil www list` before uploading, restarts Node.js, Python and
 Ruby apps, and requests `https://example.com/` afterwards. For a static/PHP site use
 `target: domains/example.com/public_html` (or leave `target` out: `domain` finds it); PHP sites are not restarted.
-`npm24` stands for the npm of the Node.js version you chose for the site in the MyDevil panel
+`npm24` stands for the npm of the Node.js version you chose for the site in the DevilWEB panel
 ([why](docs/getting-started.md#use-the-npm-of-your-sites-nodejs-version)).
 
 ### GitLab CI, Forgejo and Bitbucket
@@ -158,6 +159,7 @@ The full documentation is in [`docs/`](docs/index.md) and online at **<https://m
 | Page | What it covers |
 |---|---|
 | [Quick start](docs/getting-started.md) | deploy key, host key, secrets and your first workflow |
+| [MyDevil, SMALL.PL and hostUNO](docs/hosting.md) | the three brands on DevilWEB: servers, fingerprints, what differs |
 | [Deploy on GitHub release](docs/releases.md) | build and deploy in separate jobs, release tags, rollback |
 | [Atomic deployments](docs/atomic.md) | near zero-downtime releases in `<target>.releases` |
 | [Rollback](docs/rollback.md) | make an earlier release live again, from the CLI or a workflow |
@@ -176,14 +178,14 @@ The full documentation is in [`docs/`](docs/index.md) and online at **<https://m
 
 This project is free and maintained in spare time. If it saves you time, you can help keep it going:
 
-- **Star the repository** — it helps other MyDevil users find it.
+- **Star the repository** — it helps other MyDevil, SMALL.PL and hostUNO users find it.
 - **Create your MyDevil.net account through [this referral link](https://www.mydevil.net/pp/50Z9OOPPVA).** You get a 20% discount on your new
   account, and the project receives a commission at no extra cost to you.
 - **Report bugs and suggest features** in [Issues](https://github.com/hebda-dev/mydevil-deploy/issues), and tell
   how it went with the **Feedback on 0.x** form. Security issues go through [private reporting](SECURITY.md) instead.
 - **Contribute:** pull requests are welcome; [CONTRIBUTING.md](CONTRIBUTING.md) has the rules and how to run the
   tests.
-- **Share it** with others who deploy to MyDevil.net.
+- **Share it** with others who deploy to MyDevil.net, SMALL.PL or hostUNO.
 
 ## License
 

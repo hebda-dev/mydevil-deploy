@@ -39,7 +39,7 @@ test('readConfigFile: settings, $schema and environments; unknown keys get a sug
     [{ environments: { prod: 'x' } }, /MDD-129: Environment prod in .* must be an object/],
     [{ environments: { prod: { environments: {} } } }, /MDD-115: environments can only be set at the top level of the file, not in .*, environment prod/],
     [{ environments: { prod: { runtime: { php: '8.4' } } } }, /MDD-115: runtime can only be set at the top level/],
-    [{ runtime: { php: '9.9' } }, /MDD-130: php 9\.9 is not available on MyDevil/],
+    [{ runtime: { php: '9.9' } }, /MDD-130: php 9\.9 is not available on DevilWEB servers/],
     [{ environments: { prod: { ssh_private_key: 'x' } } }, /MDD-116/],
     [{ $schema: 1 }, /MDD-115: \$schema in .* must be a string/],
     ['[1]', /MDD-115: Config file .* must contain a JSON object/],

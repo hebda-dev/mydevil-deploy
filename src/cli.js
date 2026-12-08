@@ -44,7 +44,7 @@ const HELP = `Usage: mydevil-deploy --host <host> --username <login> --target <d
        mydevil-deploy releases [options]
        mydevil-deploy rollback [--to <id>] [--yes] [options]
 
-Deploys a local directory to MyDevil.net via rsync over SSH (unofficial).
+Deploys a local directory to MyDevil.net, SMALL.PL or hostUNO via rsync over SSH (unofficial).
 
 Connection:
 ${helpFor('host')}
@@ -98,7 +98,7 @@ ${helpEntry('config validate', ['Check the config file and the settings without 
 
 Checks (nothing is changed; exit code 1 when there is an error):
 ${helpEntry('check', ['The settings, preset, runtime versions (end of life) and the action pins', 'in .github/workflows, without connecting'])}
-${helpEntry('doctor', ['All of check, then read-only checks on the server: host key, website and', 'its type, runtime binaries, target, lock, releases, free space'])}
+${helpEntry('doctor', ['All of check, then read-only checks on the server: hosting brand, host key,', 'website and its type, runtime binaries, target, lock, releases, free space'])}
 ${helpEntry('  --lang <en|pl>', ['Language of the findings (default: from LANG)'])}
 
 Releases (strategy atomic; take the same settings as a deployment):

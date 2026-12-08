@@ -1265,7 +1265,7 @@ test('e2e outputs and job summary: url, changed_files, steps with times; written
     assert.equal(r.status, 0, r.stdout + r.stderr);
     assert.match(fs.readFileSync(outFile, 'utf8'), /^release_id=\d{8}-\d{6}-[0-9a-f]{4}\nurl=https:\/\/x\.pl\/\nchanged_files=2\n$/);
     const md = fs.readFileSync(summaryFile, 'utf8');
-    assert.match(md, /^### MyDevil deploy: Deployed\n/);
+    assert.match(md, /^### mydevil-deploy: Deployed\n/);
     assert.match(md, /\| Changed files \| 2 \|/);
     assert.match(md, /\| Release \| \d{8}-\d{6}-[0-9a-f]{4} \|/);
     assert.match(md, /\| URL \| https:\/\/x\.pl\/ \|/);
@@ -1278,7 +1278,7 @@ test('e2e outputs and job summary: url, changed_files, steps with times; written
     assert.equal(failed.status, 1);
     assert.match(fs.readFileSync(outFile, 'utf8'), /^release_id=\d{8}-\d{6}-[0-9a-f]{4}\nurl=https:\/\/x\.pl\/\nchanged_files=0\n$/);
     const fmd = fs.readFileSync(summaryFile, 'utf8');
-    assert.match(fmd, /^### MyDevil deploy: Deployment failed \(MDD-401\)\n/);
+    assert.match(fmd, /^### mydevil-deploy: Deployment failed \(MDD-401\)\n/);
     assert.match(fmd, /\| prepare \| \*\*failed\*\* \|/);
     assert.match(fmd, /\| cleanup \| not run \| \|/);
     assert.match(fmd, /\*\*Error:\*\* MDD-401: ssh exited with 3/);

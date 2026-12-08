@@ -1,5 +1,5 @@
 name: 'MyDevil Deploy'
-description: 'Unofficial: secure deployment to MyDevil.net hosting via rsync over SSH, with zero npm dependencies.'
+description: 'Unofficial: secure deployment to MyDevil.net, SMALL.PL and hostUNO hosting via rsync over SSH, with zero npm dependencies.'
 author: 'hebda-dev'
 branding:
   icon: 'upload-cloud'
@@ -7,7 +7,7 @@ branding:
 
 inputs:
   host:
-    description: 'MyDevil SSH server, e.g. s1.mydevil.net'
+    description: 'SSH server of MyDevil, SMALL.PL or hostUNO, e.g. s1.mydevil.net, s1.small.pl or s1.hostuno.com'
     required: false
     default: ''
   port:
@@ -15,7 +15,7 @@ inputs:
     required: false
     default: ''
   username:
-    description: 'MyDevil account login'
+    description: 'Login of the hosting account, as in the DevilWEB panel'
     required: false
     default: ''
   ssh_private_key:
@@ -35,7 +35,7 @@ inputs:
     required: false
     default: ''
   domain:
-    description: 'The website as in the MyDevil panel, e.g. example.com. It is looked up with "devil www list" before anything changes on the server, and sets the defaults of target (the site''s public directory), restart and health_url (https://<domain>/).'
+    description: 'The website as in the DevilWEB panel, e.g. example.com. It is looked up with "devil www list" before anything changes on the server, and sets the defaults of target (the site''s public directory), restart and health_url (https://<domain>/).'
     required: false
     default: ''
   target:

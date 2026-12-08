@@ -20,7 +20,7 @@ const CONF = 'mydevil-deploy.conf';
 const INCLUDE_LINE = `Include ~/.ssh/${CONF}`;
 const BACKUP = 'config.before-mydevil-deploy';
 const HEADER = [
-  '# The key ssh uses for each MyDevil account, written by mydevil-deploy init.',
+  '# The key ssh uses for each account of MyDevil, SMALL.PL or hostUNO, written by mydevil-deploy init.',
   '# ~/.ssh/config includes this file from its first line; to undo, remove both.',
 ];
 /** A key file name init offers and writes: nothing ssh_config would split, expand (%, ${}) or need quotes for. */

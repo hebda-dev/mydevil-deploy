@@ -9,7 +9,7 @@
 
 [English](README.md) | **Polski**
 
-> **Projekt nieoficjalny.** Nie jest tworzony, rekomendowany ani wspierany przez MyDevil.net.
+> **Projekt nieoficjalny.** Nie jest tworzony, rekomendowany ani wspierany przez MyDevil.net, SMALL.PL ani hostUNO.
 >
 > **Linki partnerskie:** linki do MyDevil.net w tej dokumentacji są linkami partnerskimi — jeśli zarejestrujesz się
 > przez nie, autor projektu otrzyma prowizję, a Ty otrzymasz 20% zniżki na swoje nowe konto. `init` pokazuje taki
@@ -20,7 +20,8 @@
 > każda taka zmiana jest w [changelogu](CHANGELOG.md) (po angielsku) w sekcji **Breaking**, a ustawienie o zmienionej
 > nazwie kończy się błędem z podpowiedzią nowej nazwy.
 
-Bezpieczny deploy na hosting [MyDevil.net](https://www.mydevil.net/pp/50Z9OOPPVA) przez **rsync + SSH**, z
+Bezpieczny deploy na hosting [MyDevil.net](https://www.mydevil.net/pp/50Z9OOPPVA), a także na SMALL.PL i hostUNO na tej samej
+platformie DevilWEB ([szczegóły](docs/pl/hosting.md)), przez **rsync + SSH**, z
 atomowymi wydaniami, komendami przed i po włączeniu nowych plików oraz restartem aplikacji (`devil www restart`).
 Jedno narzędzie, gdziekolwiek budujesz kod:
 
@@ -49,7 +50,7 @@ zarówno w akcji, jak i w paczce npm.
 - **[Migracje bazy z automatyczną kopią](docs/pl/migrations.md):** działa z każdym narzędziem do migracji
   (Prisma, Knex, Laravel, Django, Alembic, …). MySQL i PostgreSQL są zrzucane tuż przed migracjami,
   a hasła do baz nigdy nie opuszczają serwera.
-- **Stworzona dla MyDevil:** `devil www restart` dla aplikacji Node.js, Python i Ruby oraz health check, który
+- **Stworzona dla hostingu na DevilWEB:** `devil www restart` dla aplikacji Node.js, Python i Ruby oraz health check, który
   przy okazji oszczędza pierwszemu odwiedzającemu zimny start.
 - **[Deploy z release'ów](docs/pl/releases.md):** przykładowy workflow wdraża po
   opublikowaniu release'u na GitHubie; ponowny deploy starszego tagu to Twój rollback.
@@ -135,7 +136,7 @@ wymienia: dopisz do `exclude` to, co serwer ma zachować, albo raz ustaw `adopt:
 Z `domain` narzędzie przed wysłaniem sprawdza stronę przez `devil www list`, restartuje aplikacje Node.js, Python i
 Ruby, a na koniec odpytuje `https://example.com/`. Dla strony statycznej/PHP: `target: domains/example.com/public_html`
 (albo bez `target`: `domain` sam go ustali); strony PHP nie są restartowane.
-`npm24` oznacza npm tej wersji Node.js, którą wybrałeś dla strony w panelu MyDevil
+`npm24` oznacza npm tej wersji Node.js, którą wybrałeś dla strony w panelu DevilWEB
 ([dlaczego](docs/pl/getting-started.md#używaj-npm-z-wersji-nodejs-twojej-strony)).
 
 ### GitLab CI, Forgejo i Bitbucket
@@ -159,6 +160,7 @@ Pełna dokumentacja jest w [`docs/pl/`](docs/pl/index.md) i online pod adresem *
 | Strona | Co zawiera |
 |---|---|
 | [Szybki start](docs/pl/getting-started.md) | klucz do deployu, klucz hosta, sekrety i pierwszy workflow |
+| [MyDevil, SMALL.PL i hostUNO](docs/pl/hosting.md) | trzy marki na DevilWEB: serwery, odciski kluczy, różnice |
 | [Deploy przy GitHub Release](docs/pl/releases.md) | build i deploy w osobnych jobach, tagi wydań, rollback |
 | [Deploy atomowy](docs/pl/atomic.md) | wydania prawie bez przestoju w `<target>.releases` |
 | [Rollback](docs/pl/rollback.md) | przywrócenie wcześniejszego wydania z CLI albo z workflow |
@@ -177,7 +179,7 @@ Pełna dokumentacja jest w [`docs/pl/`](docs/pl/index.md) i online pod adresem *
 
 Ten projekt jest darmowy i rozwijany w wolnym czasie. Jeśli oszczędza Ci czas, możesz pomóc w jego rozwoju:
 
-- **Daj gwiazdkę repozytorium** — dzięki temu inni użytkownicy MyDevil łatwiej go znajdą.
+- **Daj gwiazdkę repozytorium** — dzięki temu inni użytkownicy MyDevil, SMALL.PL i hostUNO łatwiej go znajdą.
 - **Załóż konto na MyDevil.net przez [ten link partnerski](https://www.mydevil.net/pp/50Z9OOPPVA).** Dostajesz 20% zniżki na nowe konto,
   a projekt otrzymuje prowizję, bez dodatkowych kosztów dla Ciebie.
 - **Zgłaszaj błędy i pomysły** w [Issues](https://github.com/hebda-dev/mydevil-deploy/issues), a formularzem
@@ -185,7 +187,7 @@ Ten projekt jest darmowy i rozwijany w wolnym czasie. Jeśli oszczędza Ci czas,
   [prywatnie](SECURITY.md).
 - **Współtwórz projekt:** pull requesty są mile widziane; zasady i sposób uruchamiania testów są w
   [CONTRIBUTING.md](CONTRIBUTING.md) (po angielsku).
-- **Poleć projekt** innym, którzy wdrażają na MyDevil.net.
+- **Poleć projekt** innym, którzy wdrażają na MyDevil.net, SMALL.PL albo hostUNO.
 
 ## Licencja
 

@@ -28,7 +28,7 @@ twoje:
   [placeholdery](config.md#wersje-runtimeów-i-placeholdery). Własne `runtime` zmienia tę wersję, np.
   `"runtime": { "php": "8.3" }` przy `php@1`.
 - **Typ strony jest sprawdzany.** Przy `domain` deploy zatrzymuje się przed wysyłką, jeśli strona w panelu
-  MyDevil ma inny typ niż ten, dla którego jest preset ([MDD-410](errors.md#mdd-410)).
+  DevilWEB ma inny typ niż ten, dla którego jest preset ([MDD-410](errors.md#mdd-410)).
 - `preset` stoi na najwyższym poziomie pliku i obowiązuje we wszystkich środowiskach.
 
 ## `static@1`
@@ -44,7 +44,7 @@ wcześniejszym kroku joba; wysyłana jest zawartość `dist/`.
 ## `php@1`
 
 Strona PHP w `public_html`. Gdy projekt ma `composer.json`, zależności są instalowane na serwerze z
-`composer.lock`, wybranym PHP, więc `vendor/` nigdy nie jest wysyłany. W panelu MyDevil ustaw stronie tę samą
+`composer.lock`, wybranym PHP, więc `vendor/` nigdy nie jest wysyłany. W panelu DevilWEB ustaw stronie tę samą
 wersję PHP co w `runtime.php`: Composer instaluje pakiety dla tej wersji, a jego sprawdzenie platformy zatrzymuje
 stronę działającą na innej.
 
@@ -58,7 +58,7 @@ stronę działającą na innej.
 ## `node@1`
 
 Aplikacja Node.js (strona typu „Node.js”, w `public_nodejs`). Zależności są instalowane na serwerze przez npm
-wybranej wersji Node.js, a po podmianie `devil` restartuje aplikację. W panelu MyDevil wybierz tę samą wersję
+wybranej wersji Node.js, a po podmianie `devil` restartuje aplikację. W panelu DevilWEB wybierz tę samą wersję
 Node.js co w `runtime.node`: moduły natywne są budowane dla tej wersji.
 
 | Ustawienie | Wartość |
@@ -108,7 +108,7 @@ podmianą, cache po niej.
 
 Przed pierwszym deployem:
 
-1. Ustaw w panelu MyDevil wersję PHP strony na `runtime.php` (8.4), tak jak przy `php@1`.
+1. Ustaw w panelu DevilWEB wersję PHP strony na `runtime.php` (8.4), tak jak przy `php@1`.
 2. Umieść produkcyjny `.env` na serwerze w `domains/example.com/public_html.shared/.env` (prawa `600`).
    Lokalny `.env` nigdy nie jest wysyłany.
 3. Pozwól PHP czytać katalog wspólny: `php_openbasedir`, jak w [Ścieżkach wspólnych](atomic.md#ścieżki-wspólne).

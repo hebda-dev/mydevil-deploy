@@ -22,7 +22,7 @@ import { PRESETS, presetId } from './presets/index.js';
 import { detectProject, CI_PLATFORMS } from './init/detect.js';
 import { detectAccounts } from './init/accounts.js';
 import { NEW_ACCOUNT, linkArg, offersSignup, signupLinks } from './init/signup.js';
-import { brands } from './brand.js';
+import { brandOf, brands } from './brand.js';
 import { CONF, INCLUDE_LINE, accountSsh, agentKeys, hasInclude, identityOf, keyArg, listKeys, matchBlock, sshPlan, writeSsh } from './init/keys.js';
 import { SHA_PLACEHOLDER, configObject, ciFiles, codeownersLines } from './init/files.js';
 import { releaseRef } from './init/pins.js';
@@ -198,7 +198,8 @@ async function readServer({ host, username, identityFile = '', run, say, lang })
   const conf = await sshConfig(host, run);
   const knownLine = await knownHostLine(conf, run);
   if (!knownLine) throw new MddError('MDD-604', `${conf.hostname} is not in your known_hosts`);
-  say(t(lang, 'init.server.reading', { host: conf.hostname }));
+  const brand = brandOf(conf.hostname);
+  say(brand ? t(lang, 'init.server.reading.brand', { host: conf.hostname, brand: brand.name }) : t(lang, 'init.server.reading', { host: conf.hostname }));
   say(t(lang, 'init.server.known', { host: conf.hostname, type: knownLine.split(' ')[1] }));
   const sshArgs = [...localSshOptions({ port: Number(conf.port), identityFile }), '-T', '--', `${username}@${host}`];
   /** @param {string} cmd @param {string} [input] */

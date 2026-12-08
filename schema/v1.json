@@ -10,7 +10,7 @@
     },
     "host": {
       "type": "string",
-      "description": "MyDevil SSH server, e.g. s1.mydevil.net"
+      "description": "SSH server of MyDevil, SMALL.PL or hostUNO, e.g. s1.mydevil.net, s1.small.pl or s1.hostuno.com"
     },
     "port": {
       "type": "string",
@@ -18,7 +18,7 @@
     },
     "username": {
       "type": "string",
-      "description": "MyDevil account login"
+      "description": "Login of the hosting account, as in the DevilWEB panel"
     },
     "known_hosts": {
       "type": "string",
@@ -34,7 +34,7 @@
     },
     "domain": {
       "type": "string",
-      "description": "The website as in the MyDevil panel, e.g. example.com. It is looked up with \"devil www list\" before anything changes on the server, and sets the defaults of target (the site's public directory), restart and health_url (https://<domain>/)."
+      "description": "The website as in the DevilWEB panel, e.g. example.com. It is looked up with \"devil www list\" before anything changes on the server, and sets the defaults of target (the site's public directory), restart and health_url (https://<domain>/)."
     },
     "target": {
       "type": "string",
@@ -155,7 +155,7 @@
       ]
     },
     "runtime": {
-      "description": "Language versions on MyDevil, used by the placeholders {node}, {npm}, {npx}, {php}, {composer}, {python} and {pip} in the commands. Top level only.",
+      "description": "Language versions on DevilWEB servers, used by the placeholders {node}, {npm}, {npx}, {php}, {composer}, {python} and {pip} in the commands. Top level only.",
       "type": "object",
       "properties": {
         "node": {
@@ -220,7 +220,7 @@
         "properties": {
           "host": {
             "type": "string",
-            "description": "MyDevil SSH server, e.g. s1.mydevil.net"
+            "description": "SSH server of MyDevil, SMALL.PL or hostUNO, e.g. s1.mydevil.net, s1.small.pl or s1.hostuno.com"
           },
           "port": {
             "type": "string",
@@ -228,7 +228,7 @@
           },
           "username": {
             "type": "string",
-            "description": "MyDevil account login"
+            "description": "Login of the hosting account, as in the DevilWEB panel"
           },
           "known_hosts": {
             "type": "string",
@@ -244,7 +244,7 @@
           },
           "domain": {
             "type": "string",
-            "description": "The website as in the MyDevil panel, e.g. example.com. It is looked up with \"devil www list\" before anything changes on the server, and sets the defaults of target (the site's public directory), restart and health_url (https://<domain>/)."
+            "description": "The website as in the DevilWEB panel, e.g. example.com. It is looked up with \"devil www list\" before anything changes on the server, and sets the defaults of target (the site's public directory), restart and health_url (https://<domain>/)."
           },
           "target": {
             "type": "string",

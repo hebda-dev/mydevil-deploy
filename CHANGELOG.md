@@ -35,8 +35,19 @@ contract. A published preset version (for example `laravel@1`) never changes, al
   where an account is created on MyDevil, SMALL.PL and hostUNO; for MyDevil a referral link sits next to the page
   without a code, with who gets what, and `MYDEVIL_DEPLOY_NO_REFERRAL=1` leaves it out. Nothing is filled in or sent,
   and the browser opens only after a link's number. Then it lists the steps for the new account and asks again.
+- **SMALL.PL and hostUNO**, brands of the same operator on the same DevilWEB platform: the brand is recognised from
+  the domain of `host`, with no new setting. `doctor` starts its server checks with `hosting`: the brand of the server
+  (a `~/.ssh/config` alias resolved with `ssh -G`, which connects nowhere), a note when the brand has not been tested
+  on a real account yet (SMALL.PL and hostUNO for now), and a warning for a server of no known brand, where a
+  deployment works as before. A new page, [MyDevil, SMALL.PL and hostUNO](docs/hosting.md), lists the differences;
+  the `MYDEVIL_*` names and `mydevil-deploy.json` stay the same for every brand.
 
 ### Changed
+
+- **Messages name the brand of the server or the DevilWEB panel, not MyDevil**: `check` and `doctor` say "node 24 is
+  on SMALL.PL" (DevilWEB when the brand is not known), `init` names the brand when it reads the server, and the fixes
+  of the error codes, the setting descriptions and `--help` speak of the DevilWEB panel and of your hosting. The
+  heading of the job summary is `mydevil-deploy: …` instead of `MyDevil deploy: …`.
 
 - **`init`** reads each account's server once and lists the questions in a new order: preset, environments, then
   the account and the website of each environment, then the CI platform. When an update changes the server, the old

@@ -32,7 +32,7 @@ const CODES = Object.freeze({
   },
   'MDD-105': {
     title: { en: 'Invalid username', pl: 'Nieprawidłowa nazwa użytkownika' },
-    fix: { en: 'Use the MyDevil account login.', pl: 'Podaj login konta MyDevil.' },
+    fix: { en: 'Use the login of the hosting account, as in the DevilWEB panel.', pl: 'Podaj login konta hostingu, taki jak w panelu DevilWEB.' },
   },
   'MDD-106': {
     title: { en: 'Invalid target directory', pl: 'Nieprawidłowy katalog docelowy' },
@@ -193,8 +193,8 @@ const CODES = Object.freeze({
   'MDD-130': {
     title: { en: 'Invalid runtime', pl: 'Nieprawidłowy runtime' },
     fix: {
-      en: 'Set runtime at the top level of the config file as an object of quoted versions available on MyDevil, e.g. { "php": "8.4", "node": "24" }.',
-      pl: 'Ustaw runtime na najwyższym poziomie pliku konfiguracyjnego jako obiekt wersji dostępnych na MyDevil, w cudzysłowach, np. { "php": "8.4", "node": "24" }.',
+      en: 'Set runtime at the top level of the config file as an object of quoted versions available on DevilWEB servers, e.g. { "php": "8.4", "node": "24" }.',
+      pl: 'Ustaw runtime na najwyższym poziomie pliku konfiguracyjnego jako obiekt wersji dostępnych na serwerach DevilWEB, w cudzysłowach, np. { "php": "8.4", "node": "24" }.',
     },
   },
   'MDD-131': {
@@ -228,8 +228,8 @@ const CODES = Object.freeze({
   'MDD-203': {
     title: { en: 'Invalid known_hosts', pl: 'Nieprawidłowe known_hosts' },
     fix: {
-      en: 'Pass the server\'s known_hosts lines, e.g. the output of ssh-keyscan s1.mydevil.net checked against the fingerprint MyDevil publishes.',
-      pl: 'Przekaż linie known_hosts serwera, np. wynik ssh-keyscan s1.mydevil.net sprawdzony z odciskiem publikowanym przez MyDevil.',
+      en: 'Pass the server\'s known_hosts lines, e.g. the output of ssh-keyscan s1.mydevil.net checked against the fingerprint your hosting publishes on its Fingerprint help page.',
+      pl: 'Przekaż linie known_hosts serwera, np. wynik ssh-keyscan s1.mydevil.net sprawdzony z odciskiem, który hosting publikuje na stronie pomocy Fingerprint.',
     },
   },
   'MDD-204': {
@@ -288,15 +288,15 @@ const CODES = Object.freeze({
   'MDD-404': {
     title: { en: 'Unexpected output of devil', pl: 'Nieoczekiwane wyjście devil' },
     fix: {
-      en: 'MyDevil may have changed the devil tool. Set target and restart explicitly, and report it with the output (without your login or domains).',
-      pl: 'MyDevil mógł zmienić narzędzie devil. Ustaw target i restart jawnie i zgłoś to razem z wyjściem (bez loginu i domen).',
+      en: 'The hosting may have changed the devil tool. Set target and restart explicitly, and report it with the output (without your login or domains).',
+      pl: 'Hosting mógł zmienić narzędzie devil. Ustaw target i restart jawnie i zgłoś to razem z wyjściem (bez loginu i domen).',
     },
   },
   'MDD-405': {
     title: { en: 'The website does not fit the settings', pl: 'Strona nie pasuje do ustawień' },
     fix: {
-      en: 'Check domain against the MyDevil panel (devil www list): it must exist, and a site without a public directory (e.g. proxy) needs target.',
-      pl: 'Sprawdź domain w panelu MyDevil (devil www list): domena musi istnieć, a strona bez katalogu publicznego (np. proxy) wymaga target.',
+      en: 'Check domain against the DevilWEB panel (devil www list): it must exist, and a site without a public directory (e.g. proxy) needs target.',
+      pl: 'Sprawdź domain w panelu DevilWEB (devil www list): domena musi istnieć, a strona bez katalogu publicznego (np. proxy) wymaga target.',
     },
   },
   'MDD-406': {
@@ -330,15 +330,15 @@ const CODES = Object.freeze({
   'MDD-410': {
     title: { en: 'The website type does not match the preset', pl: 'Typ strony nie pasuje do presetu' },
     fix: {
-      en: 'Choose the preset made for this website type, or change the type in the MyDevil panel (e.g. a Node.js website for node@1).',
-      pl: 'Wybierz preset dla tego typu strony albo zmień typ w panelu MyDevil (np. strona Node.js dla node@1).',
+      en: 'Choose the preset made for this website type, or change the type in the DevilWEB panel (e.g. a Node.js website for node@1).',
+      pl: 'Wybierz preset dla tego typu strony albo zmień typ w panelu DevilWEB (np. strona Node.js dla node@1).',
     },
   },
   'MDD-411': {
     title: { en: 'The lock cannot be created next to the target', pl: 'Nie da się założyć blokady obok targetu' },
     fix: {
-      en: 'The directory that holds target (e.g. domains/example.com) must exist on the server and take new files: check target for a typo, add the website in the MyDevil panel first, or free some space if the account is over its quota.',
-      pl: 'Katalog, w którym leży target (np. domains/example.com), musi istnieć na serwerze i przyjmować nowe pliki: sprawdź, czy w target nie ma literówki, najpierw dodaj stronę w panelu MyDevil albo zwolnij miejsce, jeśli konto przekroczyło limit.',
+      en: 'The directory that holds target (e.g. domains/example.com) must exist on the server and take new files: check target for a typo, add the website in the DevilWEB panel first, or free some space if the account is over its quota.',
+      pl: 'Katalog, w którym leży target (np. domains/example.com), musi istnieć na serwerze i przyjmować nowe pliki: sprawdź, czy w target nie ma literówki, najpierw dodaj stronę w panelu DevilWEB albo zwolnij miejsce, jeśli konto przekroczyło limit.',
     },
   },
   'MDD-501': {
@@ -369,8 +369,8 @@ const CODES = Object.freeze({
   'MDD-604': {
     title: { en: 'The host key of the server is not known', pl: 'Klucz hosta serwera jest nieznany' },
     fix: {
-      en: 'Connect once with ssh login@server and compare the fingerprint with the one MyDevil publishes; init copies the key you trust from known_hosts. Or run init with --no-server.',
-      pl: 'Połącz się raz przez ssh login@serwer i porównaj odcisk z publikowanym przez MyDevil; init kopiuje zaufany klucz z known_hosts. Albo uruchom init z --no-server.',
+      en: 'Connect once with ssh login@server and compare the fingerprint with the one your hosting publishes on its Fingerprint help page; init copies the key you trust from known_hosts. Or run init with --no-server.',
+      pl: 'Połącz się raz przez ssh login@serwer i porównaj odcisk z tym, który hosting publikuje na stronie pomocy Fingerprint; init kopiuje zaufany klucz z known_hosts. Albo uruchom init z --no-server.',
     },
   },
   'MDD-605': {

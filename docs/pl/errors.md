@@ -23,7 +23,7 @@ każdy wpis mówi, co poszło nie tak i jak to naprawić. Znaczenie kodu nigdy s
 
 ### MDD-105
 
-**Nieprawidłowa nazwa użytkownika.** Podaj login konta MyDevil.
+**Nieprawidłowa nazwa użytkownika.** Podaj login konta hostingu, taki jak w panelu DevilWEB.
 
 ### MDD-106
 
@@ -123,7 +123,7 @@ każdy wpis mówi, co poszło nie tak i jak to naprawić. Znaczenie kodu nigdy s
 
 ### MDD-130
 
-**Nieprawidłowy runtime.** Ustaw runtime na najwyższym poziomie pliku konfiguracyjnego jako obiekt wersji dostępnych na MyDevil, w cudzysłowach, np. { "php": "8.4", "node": "24" }.
+**Nieprawidłowy runtime.** Ustaw runtime na najwyższym poziomie pliku konfiguracyjnego jako obiekt wersji dostępnych na serwerach DevilWEB, w cudzysłowach, np. { "php": "8.4", "node": "24" }.
 
 ### MDD-131
 
@@ -145,7 +145,7 @@ każdy wpis mówi, co poszło nie tak i jak to naprawić. Znaczenie kodu nigdy s
 
 ### MDD-203
 
-**Nieprawidłowe known_hosts.** Przekaż linie known_hosts serwera, np. wynik ssh-keyscan s1.mydevil.net sprawdzony z odciskiem publikowanym przez MyDevil.
+**Nieprawidłowe known_hosts.** Przekaż linie known_hosts serwera, np. wynik ssh-keyscan s1.mydevil.net sprawdzony z odciskiem, który hosting publikuje na stronie pomocy Fingerprint.
 
 ### MDD-204
 
@@ -185,11 +185,11 @@ każdy wpis mówi, co poszło nie tak i jak to naprawić. Znaczenie kodu nigdy s
 
 ### MDD-404
 
-**Nieoczekiwane wyjście devil.** MyDevil mógł zmienić narzędzie devil. Ustaw target i restart jawnie i zgłoś to razem z wyjściem (bez loginu i domen).
+**Nieoczekiwane wyjście devil.** Hosting mógł zmienić narzędzie devil. Ustaw target i restart jawnie i zgłoś to razem z wyjściem (bez loginu i domen).
 
 ### MDD-405
 
-**Strona nie pasuje do ustawień.** Sprawdź domain w panelu MyDevil (devil www list): domena musi istnieć, a strona bez katalogu publicznego (np. proxy) wymaga target.
+**Strona nie pasuje do ustawień.** Sprawdź domain w panelu DevilWEB (devil www list): domena musi istnieć, a strona bez katalogu publicznego (np. proxy) wymaga target.
 
 ### MDD-406
 
@@ -209,11 +209,11 @@ każdy wpis mówi, co poszło nie tak i jak to naprawić. Znaczenie kodu nigdy s
 
 ### MDD-410
 
-**Typ strony nie pasuje do presetu.** Wybierz preset dla tego typu strony albo zmień typ w panelu MyDevil (np. strona Node.js dla node@1).
+**Typ strony nie pasuje do presetu.** Wybierz preset dla tego typu strony albo zmień typ w panelu DevilWEB (np. strona Node.js dla node@1).
 
 ### MDD-411
 
-**Nie da się założyć blokady obok targetu.** Katalog, w którym leży target (np. domains/example.com), musi istnieć na serwerze i przyjmować nowe pliki: sprawdź, czy w target nie ma literówki, najpierw dodaj stronę w panelu MyDevil albo zwolnij miejsce, jeśli konto przekroczyło limit.
+**Nie da się założyć blokady obok targetu.** Katalog, w którym leży target (np. domains/example.com), musi istnieć na serwerze i przyjmować nowe pliki: sprawdź, czy w target nie ma literówki, najpierw dodaj stronę w panelu DevilWEB albo zwolnij miejsce, jeśli konto przekroczyło limit.
 
 ## Bazy danych (5xx)
 
@@ -238,7 +238,7 @@ każdy wpis mówi, co poszło nie tak i jak to naprawić. Znaczenie kodu nigdy s
 
 ### MDD-604
 
-**Klucz hosta serwera jest nieznany.** Połącz się raz przez ssh login@serwer i porównaj odcisk z publikowanym przez MyDevil; init kopiuje zaufany klucz z known_hosts. Albo uruchom init z --no-server.
+**Klucz hosta serwera jest nieznany.** Połącz się raz przez ssh login@serwer i porównaj odcisk z tym, który hosting publikuje na stronie pomocy Fingerprint; init kopiuje zaufany klucz z known_hosts. Albo uruchom init z --no-server.
 
 ### MDD-605
 

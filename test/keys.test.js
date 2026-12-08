@@ -86,7 +86,7 @@ test('matchBlock and confText: a block per account, replaced where it is; the re
   assert.throws(() => matchBlock({ ...login, username: 'login user' }), /Unexpected/);
 
   const first = confText('', [login]);
-  assert.match(first, /^# The key ssh uses for each MyDevil account, written by mydevil-deploy init\.\n# .*\n\nMatch host s1\.mydevil\.net user login\n {2}IdentityFile ~\/\.ssh\/id_login\n {2}IdentitiesOnly yes\n$/);
+  assert.match(first, /^# The key ssh uses for each account of MyDevil, SMALL\.PL or hostUNO, written by mydevil-deploy init\.\n# .*\n\nMatch host s1\.mydevil\.net user login\n {2}IdentityFile ~\/\.ssh\/id_login\n {2}IdentitiesOnly yes\n$/);
   // The user's comment stays; login gets its new key in place; client is added at the end.
   const edited = first.replace('Match host', '# my note\nMatch host');
   const next = confText(edited, [{ ...login, identity: '~/.ssh/id_new' }, client]);

@@ -138,6 +138,22 @@ test('init with the server: host key from known_hosts, a restricted deploy key v
   }
 });
 
+test('init names the brand of the server it reads; a host of no known brand is read as before', { skip: !hasTools }, () => {
+  const d = setup();
+  try {
+    fs.appendFileSync(path.join(d.home, '.ssh', 'known_hosts'), `s2.small.pl ${HOST_KEY}\nssh.example.org ${HOST_KEY}\n`);
+    const flags = (host) => ['init', '--yes', '--dry-run', '--host', host, '--username', 'login', '--domain', 'example.com'];
+    const small = cli(d, flags('s2.small.pl'));
+    assert.equal(small.status, 0, small.stdout + small.stderr);
+    assert.match(small.stdout, /^Reading s2\.small\.pl, a SMALL\.PL server \(read only\)…$/m);
+    const other = cli(d, flags('ssh.example.org'));
+    assert.equal(other.status, 0, other.stdout + other.stderr);
+    assert.match(other.stdout, /^Reading ssh\.example\.org \(read only\)…$/m);
+  } finally {
+    fs.rmSync(d.root, { recursive: true, force: true });
+  }
+});
+
 test('init with the server: two environments on two accounts of one server, each with its own read, key and secret', { skip: !hasTools }, () => {
   const d = setup();
   // A second account on the same server: the fake ssh serves root/remote-stage for the login stage.
@@ -151,7 +167,7 @@ test('init with the server: two environments on two accounts of one server, each
     const r = cli(d, ['init', '--yes', '--preset', 'node', '--env', 'production,staging', '--domain', 'example.com,staging.example.com',
       '--account', 'production=login@s1.mydevil.net', '--account', 'staging=stage@s1.mydevil.net']);
     assert.equal(r.status, 0, r.stdout + r.stderr);
-    assert.equal(r.stdout.match(/^Reading s1\.mydevil\.net \(read only\)/gm).length, 2, 'one read per account');
+    assert.equal(r.stdout.match(/^Reading s1\.mydevil\.net, a MyDevil server \(read only\)/gm).length, 2, 'one read per account');
     assert.match(r.stdout, /^Websites on the server: staging\.example\.com \(nodejs\)$/m);
     assert.match(r.stdout, /^ {2}deploy key for production: a line in ~\/\.ssh\/authorized_keys of login@s1\.mydevil\.net /m);
     assert.match(r.stdout, /^ {2}deploy key for staging: a line in ~\/\.ssh\/authorized_keys of stage@s1\.mydevil\.net /m);

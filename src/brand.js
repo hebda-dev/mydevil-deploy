@@ -7,6 +7,9 @@ import { facts } from './runtime.js';
 
 /** @typedef {import('./runtime.js').BrandFacts & { id: string }} Brand */
 
+/** The platform every brand runs: the name messages use when the brand of a host is not known (D23.5). */
+const PLATFORM = 'DevilWEB';
+
 /**
  * Every known brand, in the order of the facts file.
  *
@@ -31,6 +34,28 @@ function brandOf(host) {
 }
 
 /**
+ * The name of the hosting a host belongs to, for messages: the brand's name, or DevilWEB when the brand is not known
+ * (an alias, an IP address, another domain).
+ *
+ * @param {string | undefined} host
+ * @returns {string}
+ */
+function hostingName(host) {
+  return brandOf(host)?.name ?? PLATFORM;
+}
+
+/**
+ * The names of every brand as one phrase: "MyDevil, SMALL.PL or hostUNO".
+ *
+ * @param {import('./messages.js').Lang} lang
+ * @returns {string}
+ */
+function brandNames(lang) {
+  const names = brands().map((b) => b.name);
+  return names.length < 2 ? names.join('') : `${names.slice(0, -1).join(', ')} ${lang === 'pl' ? 'albo' : 'or'} ${names.at(-1)}`;
+}
+
+/**
  * The public names of a brand's SSH servers (`sN.mydevil.net`), to look them up in a hashed known_hosts with
  * `ssh-keygen -F` (M11). The range comes from the brand's Fingerprint help page.
  *
@@ -42,4 +67,4 @@ function serverNames(brand) {
   return Array.from({ length: last - first + 1 }, (_, i) => name.replace('{n}', String(first + i)));
 }
 
-export { brands, brandOf, serverNames };
+export { PLATFORM, brands, brandOf, hostingName, brandNames, serverNames };

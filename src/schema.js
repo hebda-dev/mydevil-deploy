@@ -37,7 +37,7 @@ function configSchema() {
         enum: PRESETS.map(presetId),
       },
       runtime: {
-        description: 'Language versions on MyDevil, used by the placeholders {node}, {npm}, {npx}, {php}, {composer}, {python} and {pip} in the commands. Top level only.',
+        description: 'Language versions on DevilWEB servers, used by the placeholders {node}, {npm}, {npx}, {php}, {composer}, {python} and {pip} in the commands. Top level only.',
         type: 'object',
         properties: Object.fromEntries(
           Object.entries(facts().runtimes).map(([name, f]) => [name, { type: 'string', enum: f.versions }]),

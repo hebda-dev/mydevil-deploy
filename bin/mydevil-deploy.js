@@ -18,6 +18,8 @@ import { HELP, parseCommandLine, resolveArgs, accessor, localFile } from '../src
 import { DEFAULT_CONFIG_FILE, describeSettings, presetInfo, readConfigFile, resolveSettings } from '../src/config.js';
 import { runInit } from '../src/init.js';
 import { openUrl } from '../src/init/signup.js';
+import { sshConfig } from '../src/init/server.js';
+import { brandOf } from '../src/brand.js';
 import { offlineChecks, remoteChecks, countFindings, formatFindings } from '../src/doctor.js';
 import { chooseLang, t } from '../src/messages.js';
 import { MddError } from '../src/errors.js';
@@ -305,7 +307,11 @@ async function doctorRemote(cfg, resolved, args, lang) {
     const { sshOpts, run } = sshSetup(cfg, args, resolved.values);
     const remote = `${cfg.user}@${cfg.host}`;
     const capture = (command) => run('ssh', [...sshOpts, '-T', '--', remote, command], { capture: true });
-    return await remoteChecks({ cfg, resolved, capture, lang });
+    // A Host alias of ~/.ssh/config (local mode only): the brand comes from the server it stands for. ssh -G only
+    // prints the resolved configuration and connects nowhere.
+    const hostname = brandOf(cfg.host) || process.env.MYDEVIL_SSH_KEY ? cfg.host
+      : await sshConfig(cfg.host, run).then((c) => c.hostname, () => cfg.host);
+    return await remoteChecks({ cfg, resolved, capture, lang, hostname });
   } catch (err) {
     if (!(err instanceof MddError)) throw err;
     return [{ status: 'error', check: 'ssh', code: err.code, message: err.detail }];
