@@ -1,7 +1,8 @@
 # Kody błędów
 
 Każdy błąd zgłaszany przez akcję i CLI zaczyna się od kodu, np. `MDD-103: Invalid host: …`. Znajdź kod poniżej:
-każdy wpis mówi, co poszło nie tak i jak to naprawić. Znaczenie kodu nigdy się nie zmienia.
+każdy wpis mówi, co poszło nie tak i jak to naprawić. Znaczenie kodu nigdy się nie zmienia; późniejsze wydanie
+może dodać nowe kody.
 
 ## Ustawienia i walidacja (1xx)
 
@@ -218,6 +219,10 @@ każdy wpis mówi, co poszło nie tak i jak to naprawić. Znaczenie kodu nigdy s
 ### MDD-411
 
 **Nie da się założyć blokady obok targetu.** Katalog, w którym leży target (np. domains/example.com), musi istnieć na serwerze i przyjmować nowe pliki: sprawdź, czy w target nie ma literówki, najpierw dodaj stronę w panelu DevilWEB albo zwolnij miejsce, jeśli konto przekroczyło limit.
+
+### MDD-412
+
+**Na serwerze brakuje binarki runtime’u.** Wybierz wersję runtime’u, którą serwer ma (znane wersje pokazuje mydevil-deploy check), albo zapytaj wsparcie swojego hostingu.
 
 ## Bazy danych (5xx)
 

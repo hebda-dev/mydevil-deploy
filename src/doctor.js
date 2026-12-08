@@ -271,7 +271,7 @@ async function remoteChecks({ cfg, resolved, capture, lang, today = new Date(), 
       const missing = binaries.filter((b) => !out.split('\n').includes(`yes ${b}`));
       findings.push(missing.length === 0
         ? { status: 'ok', check: 'runtime', message: t(lang, 'bin.ok', { list: binaries.join(', ') }) }
-        : { status: 'error', check: 'runtime', code: 'MDD-130', message: t(lang, 'bin.missing', { list: missing.join(', ') }), fix: t(lang, 'bin.missing.fix') });
+        : { status: 'error', check: 'runtime', code: 'MDD-412', message: t(lang, 'bin.missing', { list: missing.join(', ') }), fix: t(lang, 'bin.missing.fix') });
     });
   }
 

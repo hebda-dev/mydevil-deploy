@@ -31,7 +31,7 @@ test('md: a value cannot add Markdown, HTML, table cells or lines to the job sum
 
 test('summaryMarkdown: title, the facts that are known, every step, and the error', () => {
   const base = {
-    type: 'summary', ok: true, dry_run: false, strategy: 'atomic', target: 'domains/example.com/public_html/', url: '',
+    type: 'summary', ok: true, dry_run: false, strategy: 'atomic', target: 'domains/example.com/public_html', url: '',
     changed_files: null, db_backup_file: '', health: null,
     steps: [{ step: 'preflight', status: 'done', ms: 1234 }, { step: 'migrate', status: 'skipped', reason: 'migrate_command not set' }],
   };

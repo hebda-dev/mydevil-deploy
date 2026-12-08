@@ -12,6 +12,23 @@ contract. A published preset version (for example `laravel@1`) never changes, al
 
 ## [Unreleased]
 
+### Breaking
+
+- **`doctor` reports a missing runtime binary on the server with the new [MDD-412](docs/errors.md#mdd-412)**
+  instead of MDD-130, which stays for an invalid `runtime` in the config file. A script that looks for MDD-130 in
+  the `runtime` finding of `doctor` needs the new code.
+- **`--json`: `target` in `summary` has no trailing slash** (`domains/example.com/public_html`), as every message and
+  `doctor` name the directory. The "Target" row of the job summary follows.
+
+### Changed
+
+- **What stays from 1.0 is written down**: the [JSON output](docs/cli.md#json-output---json) (one table of every
+  type; new types and fields may be added), the [exit codes](docs/cli.md#exit-codes), the
+  [environment variables](docs/cli.md#environment-variables), the names and order of the [steps](docs/steps.md)
+  (new steps may be added), the [layout on the server](docs/atomic.md#releases-and-disk-usage), the comment of
+  `init`'s deploy keys and its `Match` block, error codes and `doctor` checks (new ones may be added). `--help` no
+  longer says the JSON format may change.
+
 ### Added
 
 - **Typed values in the config file**: `port`, `keep_releases` and `db_backup_keep` may be JSON numbers

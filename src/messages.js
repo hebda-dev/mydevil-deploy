@@ -71,8 +71,8 @@ const MESSAGES = Object.freeze({
   'bin.ok': { en: 'Runtime binaries on the server: {list}', pl: 'Binarki runtime’ów na serwerze: {list}' },
   'bin.missing': { en: 'Missing on the server: {list}', pl: 'Brak na serwerze: {list}' },
   'bin.missing.fix': {
-    en: 'Choose a runtime version the server has (mydevil-deploy check lists them), or ask the support of your hosting.',
-    pl: 'Wybierz wersję runtime’u, którą serwer ma (pokazuje je mydevil-deploy check), albo zapytaj wsparcie swojego hostingu.',
+    en: 'Choose a runtime version the server has (mydevil-deploy check lists the known ones), or ask the support of your hosting.',
+    pl: 'Wybierz wersję runtime’u, którą serwer ma (znane wersje pokazuje mydevil-deploy check), albo zapytaj wsparcie swojego hostingu.',
   },
   'target.managed': { en: '{target}: deployed by mydevil-deploy', pl: '{target}: wdrożony przez mydevil-deploy' },
   'target.exists': { en: '{target} exists; with strategy sync or adopt its files may stay', pl: '{target} istnieje; przy strategy sync albo adopt jego pliki mogą zostać' },
