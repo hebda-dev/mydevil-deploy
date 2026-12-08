@@ -91,7 +91,7 @@ każdy wpis mówi, co poszło nie tak i jak to naprawić. Znaczenie kodu nigdy s
 
 ### MDD-122
 
-**Ustawienie ma nową nazwę.** Użyj nowej nazwy podanej w komunikacie (zob. dokumentację parametrów albo CLI).
+**Ustawienie ma nową nazwę.** Użyj nowej nazwy podanej w komunikacie; mydevil-deploy config upgrade zmieni ją za ciebie w pliku konfiguracyjnym i w plikach CI (zob. dokumentację CLI).
 
 ### MDD-123
 
@@ -132,6 +132,10 @@ każdy wpis mówi, co poszło nie tak i jak to naprawić. Znaczenie kodu nigdy s
 ### MDD-132
 
 **Nieprawidłowy preset.** Podaj preset razem z wersją, np. "node@1"; listę presetów zawiera dokumentacja (Presety).
+
+### MDD-133
+
+**Aktualizacja pliku konfiguracyjnego nie została potwierdzona.** Odpowiedz y na pytanie albo dodaj --yes, gdy nie ma terminala (skrypty, CI); --dry-run tylko pokazuje zmiany, a --check tylko mówi, czy jakieś są.
 
 ## Klucze, SSH i programy lokalne (2xx)
 

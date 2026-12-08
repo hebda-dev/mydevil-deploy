@@ -91,7 +91,7 @@ below: each entry says what went wrong and how to fix it. A code never changes i
 
 ### MDD-122
 
-**A setting was renamed.** Use the new name given in the message (see the docs of the inputs or the CLI).
+**A setting was renamed.** Use the new name given in the message; mydevil-deploy config upgrade renames it in the config file and the CI files for you (see the docs of the CLI).
 
 ### MDD-123
 
@@ -132,6 +132,10 @@ below: each entry says what went wrong and how to fix it. A code never changes i
 ### MDD-132
 
 **Invalid preset.** Name a preset with its version, e.g. "node@1"; the presets are listed in the documentation (Presets).
+
+### MDD-133
+
+**The upgrade of the config file was not confirmed.** Answer y at the prompt, or pass --yes when no terminal is attached (scripts, CI); --dry-run only shows the changes, and --check only tells whether there are any.
 
 ## Keys, SSH and local programs (2xx)
 

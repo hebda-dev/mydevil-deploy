@@ -15,8 +15,8 @@ import { DEFAULT_CONFIG_FILE, resolveSettings, presetInfo } from './config.js';
 import { accessor } from './cli.js';
 import { MddError } from './errors.js';
 import { exportGitSource } from './git.js';
+import { VERSION } from './version.js';
 
-const PKG = JSON.parse(fs.readFileSync(path.join(import.meta.dirname, '..', 'package.json'), 'utf8'));
 let tmpDir = null;
 /** The commit exported for source_git (removed at the end and on cancellation). */
 let gitDir = null;
@@ -171,7 +171,7 @@ async function main() {
     rollback: command === 'rollback' ? { to: rollbackTo } : null,
     meta: {
       owner: `github-actions ${process.env.GITHUB_REPOSITORY ?? ''} run ${process.env.GITHUB_RUN_ID ?? '?'}`,
-      version: PKG.version,
+      version: VERSION,
       commit,
     },
   });

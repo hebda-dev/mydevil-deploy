@@ -18,7 +18,8 @@ twoje:
 
 - **Zawsze z wersją.** `"preset": "node@1"`, nigdy samo `"node"`. Opublikowana wersja nigdy się nie zmienia,
   więc aktualizacja mydevil-deploy nie zmieni twojego deployu. Ulepszenia przychodzą jako nowa wersja
-  (`node@2`), którą wybierasz sam.
+  (`node@2`), którą wybierasz sam: [`config upgrade --preset node@2`](cli.md#aktualizacja-pliku-konfiguracyjnego)
+  pokaże różnice i zostawi wartości starej wersji, chyba że wybierzesz nowe.
 - **Twoje ustawienia wygrywają.** Preset leży tuż nad wartościami wbudowanymi: plik, jego środowisko oraz
   opcje wiersza poleceń i parametry w workflow mają pierwszeństwo (zob. [Która wartość wygrywa](config.md#która-wartość-wygrywa)).
   `config print --show-origin` oznacza jego wartości jako `preset node@1`. Twoja lista zastępuje listę presetu;

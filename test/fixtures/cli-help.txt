@@ -3,6 +3,7 @@ Usage: mydevil-deploy --host <host> --username <login> --target <dir> [options]
        mydevil-deploy init [--output <file>] [--force]
        mydevil-deploy unlock --force --host <host> --username <login> --target <dir>
        mydevil-deploy config print [--show-origin] | config validate [options]
+       mydevil-deploy config upgrade [--preset <name@N>] [--yes | --dry-run | --check]
        mydevil-deploy releases [options]
        mydevil-deploy rollback [--to <id>] [--yes] [options]
 
@@ -79,6 +80,13 @@ Config file (see https://mydevil-deploy.hebda.dev/config.html):
   config print                 Print the settings a deployment would use; --show-origin adds where
                                each value comes from (flag, env:<name>, file, default)
   config validate              Check the config file and the settings without connecting
+  config upgrade               Rename old settings in the config file and the CI files, show the diff
+                               and write after a yes; questions keep the current behavior by default
+    --preset <name@N>          Also move to a newer version of the preset, keeping the values of the
+                               old one unless you take the new ones
+    --yes, -y                  Write without asking (needed without a terminal)
+    --dry-run                  Only show the diff
+    --check                    Change nothing; exit code 1 when anything is left to do
 
 Checks (nothing is changed; exit code 1 when there is an error):
   check                        The settings, preset, runtime versions (end of life) and the action pins

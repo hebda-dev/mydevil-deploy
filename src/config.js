@@ -9,6 +9,7 @@ import { SETTINGS, CONFIG_KEYS, SECRET_KEYS, RENAMED, suggest } from './settings
 import { MddError } from './errors.js';
 import { COMMAND_SETTINGS, expandPlaceholders, validateRuntime } from './runtime.js';
 import { findPreset, presetId, checkRequired } from './presets/index.js';
+import { VERSION } from './version.js';
 
 /** Keys of the file that are not settings. */
 // The file the action and the CLI read when none is named (if it exists), and that init writes.
@@ -38,7 +39,7 @@ function checkKeys(data, where, top) {
     if (SECRET_KEYS.has(key)) {
       throw new MddError('MDD-116', `${key} must not be stored in a config file (${where}) — use ssh-agent, --identity or MYDEVIL_SSH_KEY`);
     }
-    if (key in RENAMED) throw new MddError('MDD-122', `${key} in ${where} is now ${RENAMED[key]}`);
+    if (key in RENAMED) throw new MddError('MDD-122', `${key} in ${where} is now ${RENAMED[key]} (npx --yes mydevil-deploy@${VERSION} config upgrade renames it)`);
     if (!CONFIG_KEYS.has(key)) {
       const near = suggest(key, top ? [...CONFIG_KEYS, ...STRUCTURAL_KEYS] : CONFIG_KEYS);
       throw new MddError('MDD-115', `Unknown setting in ${where}: ${key}${near ? ` (did you mean ${near}?)` : ''}`);
@@ -59,6 +60,19 @@ function readConfigFile(file) {
   } catch (e) {
     throw new MddError('MDD-115', `Cannot read config file ${file}: ${/** @type {Error} */ (e).message}`);
   }
+  return checkConfigData(data, file);
+}
+
+/**
+ * Checks the parsed content of a config file (readConfigFile; config upgrade before it writes): the keys of each
+ * level, `$schema`, the preset, the runtime versions and the environments. The values of the settings are checked
+ * later, with the flags, for the environment a command uses.
+ *
+ * @param {unknown} data
+ * @param {string} file for messages
+ * @returns {Record<string, unknown>}
+ */
+function checkConfigData(data, file) {
   if (!isObject(data)) throw new MddError('MDD-115', `Config file ${file} must contain a JSON object`);
   checkKeys(data, file, true);
   if (data.$schema !== undefined && typeof data.$schema !== 'string') throw new MddError('MDD-115', `$schema in ${file} must be a string`);
@@ -212,4 +226,4 @@ function isObject(v) {
   return v !== null && typeof v === 'object' && !Array.isArray(v);
 }
 
-export { DEFAULT_CONFIG_FILE, STRUCTURAL_KEYS, INHERIT, listItems, readConfigFile, chooseEnvironment, resolveSettings, describeSettings, presetInfo };
+export { DEFAULT_CONFIG_FILE, STRUCTURAL_KEYS, INHERIT, listItems, readConfigFile, checkConfigData, isObject, chooseEnvironment, resolveSettings, describeSettings, presetInfo };

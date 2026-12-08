@@ -296,6 +296,37 @@ odrzucany, bo pliki konfiguracyjne zwykle trafiają do repozytorium; klucz przek
 niżej. Plik może też przypiąć klucz hosta (`known_hosts`) i mieć kilka środowisk (`--env`): zob.
 [Plik konfiguracyjny](config.md).
 
+## Aktualizacja pliku konfiguracyjnego
+
+Gdy wydanie zmienia nazwę ustawienia albo budowę pliku, `config upgrade` wprowadza zmianę za ciebie: w
+`mydevil-deploy.json` i w plikach CI projektu (`.github/workflows/*.yml`, `.forgejo/workflows/*.yml`,
+`.gitlab-ci.yml`, `bitbucket-pipelines.yml`). Deploy nigdy nie przepisuje pliku: zatrzymuje się z
+[MDD-122](errors.md#mdd-122) i podaje polecenie w swojej wersji. Dziś polecenie zmienia nazwy ustawień sprzed
+0.1.0: `post_deploy_command`, `warmup_url`, `atomic` i `restart_domain`.
+
+```bash
+npx --yes mydevil-deploy@0.1.2 config upgrade --dry-run   # tylko pokaż diff
+npx --yes mydevil-deploy@0.1.2 config upgrade             # pokaż, zapytaj, zapisz
+```
+
+- **Deploy działa tak samo.** Gdy zmiana zmieniłaby to, co robi deploy, polecenie pyta, a domyślna odpowiedź
+  zostawia dotychczasowe zachowanie. Na przykład `restart_domain` staje się `domain`, które włącza też health check
+  `https://<domain>/`; jeśli nie odpowiesz „nie”, `"health_url": "off"` zostawi go wyłączonego, jak dotąd.
+- **Czego nie da się zmienić na pewno, zostaje dla ciebie**: stara i nowa nazwa ustawione naraz albo wartość bez
+  odpowiednika (np. `atomic: ${{ inputs.atomic }}`). Polecenie wypisuje je pod „To change by hand”.
+- **W plikach CI** zmienia tylko parametry kroku, który używa `hebda-dev/mydevil-deploy`, i opcje polecenia, które
+  uruchamia `mydevil-deploy`; reszta pliku zostaje bez zmian, razem z komentarzami.
+- **Zapis.** Diff trafia na stdout, cała reszta na stderr. W terminalu polecenie pyta przed zapisem; bez terminala
+  zapisuje tylko z `--yes` ([MDD-133](errors.md#mdd-133)), a pytania dostają domyślne odpowiedzi. Kolejność kluczy,
+  wcięcia i końce linii zostają takie jak były.
+- **Kod wyjścia.** `--check` niczego nie zmienia i kończy się kodem 1, gdy jest coś do zmiany. Każde uruchomienie
+  kończy się kodem 1, dopóki coś zostaje do zmiany ręcznej.
+- **Nowsza wersja presetu.** `--preset laravel@2` przestawia `"preset"` na tę wersję (w terminalu polecenie samo
+  proponuje najnowszą, domyślnie „nie”) i przy każdej różniącej się wartości pyta, czy wziąć nową. Domyślna odpowiedź wpisuje do pliku wartość starej wersji, więc nowa wersja nie
+  zmienia niczego, czego nie wybierzesz. Inny typ strony albo nowe wymagane ustawienie zostają dla ciebie.
+
+`-c <plik>` aktualizuje inny plik konfiguracyjny; pliki CI są szukane w bieżącym katalogu.
+
 ## Uwierzytelnianie
 
 **Na własnym komputerze (domyślnie)** CLI wywołuje `ssh` z Twoją zwykłą konfiguracją: ssh-agentem,

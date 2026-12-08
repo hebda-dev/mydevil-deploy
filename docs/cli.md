@@ -296,6 +296,37 @@ An unknown key is an error, so a typo cannot silently turn a setting off. `ssh_p
 the file, because config files tend to be committed; pass the key the ways described below. The file can also
 pin the host key (`known_hosts`) and hold several environments (`--env`): see [Config file](config.md).
 
+## Upgrading the config file
+
+When a release renames a setting or changes the file, `config upgrade` makes the change for you, in
+`mydevil-deploy.json` and in the CI files of the project (`.github/workflows/*.yml`, `.forgejo/workflows/*.yml`,
+`.gitlab-ci.yml`, `bitbucket-pipelines.yml`). A deployment never rewrites a file: it stops with
+[MDD-122](errors.md#mdd-122) and names the command, at its own version. Today it renames the settings renamed
+before 0.1.0: `post_deploy_command`, `warmup_url`, `atomic` and `restart_domain`.
+
+```bash
+npx --yes mydevil-deploy@0.1.2 config upgrade --dry-run   # only show the diff
+npx --yes mydevil-deploy@0.1.2 config upgrade             # show it, ask, then write
+```
+
+- **The deployment stays the same.** Where a change would alter what a deployment does, it asks, and the default
+  answer keeps the current behavior. For example, `restart_domain` becomes `domain`, which also turns on the health
+  check of `https://<domain>/`; unless you answer no, `"health_url": "off"` keeps it off as before.
+- **What it cannot change for sure is left to you**: an old and a new name set together, or a value it cannot map
+  (such as `atomic: ${{ inputs.atomic }}`). It lists them under "To change by hand".
+- **In the CI files** it changes only the inputs of a step that uses `hebda-dev/mydevil-deploy` and the options of
+  a command that runs `mydevil-deploy`; the rest of each file stays as it is, comments included.
+- **Writing.** The diff goes to stdout, everything else to stderr. In a terminal it asks before writing; without
+  one, only `--yes` writes ([MDD-133](errors.md#mdd-133)), and the questions take their default answers. The order
+  of the keys, the indentation and the line endings stay as they were.
+- **Exit code.** `--check` changes nothing and ends with 1 when there is anything to change. Every run ends with 1
+  while something is left to change by hand.
+- **A newer preset.** `--preset laravel@2` moves `"preset"` to that version (in a terminal it also offers the newest
+  version, default no) and asks, for each value that differs, whether to take the new one. The default answer writes the value of the old version into the file, so a new
+  version changes nothing you did not choose. Another website type or a new required setting is left to you.
+
+`-c <file>` upgrades another config file; the CI files are looked for in the current directory.
+
 ## Authentication
 
 **On your own machine (default),** the CLI calls `ssh` with your usual setup: ssh-agent,

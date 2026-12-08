@@ -1,0 +1,18 @@
+{
+  "$schema": "https://mydevil-deploy.hebda.dev/schema/v1.json",
+  "preset": "node@1",
+  "host": "s1.mydevil.net",
+  "username": "deploy",
+  "target": "domains/example.com/public_nodejs",
+  "prepare_command": "{npm} ci --omit=dev",
+  "strategy": "atomic",
+  "domain": "example.com",
+  "health_url": "off",
+  "environments": {
+    "staging": {
+      "target": "domains/staging.example.com/public_nodejs",
+      "domain": "staging.example.com",
+      "health_url": "https://staging.example.com/health"
+    }
+  }
+}

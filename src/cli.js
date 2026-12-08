@@ -41,6 +41,7 @@ const HELP = `Usage: mydevil-deploy --host <host> --username <login> --target <d
        mydevil-deploy init [--output <file>] [--force]
        mydevil-deploy unlock --force --host <host> --username <login> --target <dir>
        mydevil-deploy config print [--show-origin] | config validate [options]
+       mydevil-deploy config upgrade [--preset <name@N>] [--yes | --dry-run | --check]
        mydevil-deploy releases [options]
        mydevil-deploy rollback [--to <id>] [--yes] [options]
 
@@ -95,6 +96,11 @@ ${helpEntry('unlock --force', ['Remove the server lock left by a deployment that
 Config file (see https://mydevil-deploy.hebda.dev/config.html):
 ${helpEntry('config print', ['Print the settings a deployment would use; --show-origin adds where', 'each value comes from (flag, env:<name>, file, default)'])}
 ${helpEntry('config validate', ['Check the config file and the settings without connecting'])}
+${helpEntry('config upgrade', ['Rename old settings in the config file and the CI files, show the diff', 'and write after a yes; questions keep the current behavior by default'])}
+${helpEntry('  --preset <name@N>', ['Also move to a newer version of the preset, keeping the values of the', 'old one unless you take the new ones'])}
+${helpEntry('  --yes, -y', ['Write without asking (needed without a terminal)'])}
+${helpEntry('  --dry-run', ['Only show the diff'])}
+${helpEntry('  --check', ['Change nothing; exit code 1 when anything is left to do'])}
 
 Checks (nothing is changed; exit code 1 when there is an error):
 ${helpEntry('check', ['The settings, preset, runtime versions (end of life) and the action pins', 'in .github/workflows, without connecting'])}

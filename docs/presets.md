@@ -17,7 +17,8 @@ A preset holds the settings for a common kind of site, so the config file only a
 
 - **Always with a version.** `"preset": "node@1"`, never just `"node"`. A published version never changes,
   so an upgrade of mydevil-deploy cannot change your deployment. Improvements come as a new version
-  (`node@2`), which you pick yourself.
+  (`node@2`), which you pick yourself: [`config upgrade --preset node@2`](cli.md#upgrading-the-config-file) shows
+  the differences and keeps the values of the old version unless you take the new ones.
 - **Your settings win.** The preset sits right above the built-in defaults: the file, its environment, and
   command-line options or workflow inputs all override it (see [Which value wins](config.md#which-value-wins)).
   `config print --show-origin` marks its values as `preset node@1`. A list of yours replaces the preset's list;

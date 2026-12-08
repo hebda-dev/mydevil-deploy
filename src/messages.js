@@ -19,8 +19,8 @@ const MESSAGES = Object.freeze({
   'preset.ok': { en: 'Preset {id} is the newest version', pl: 'Preset {id} to najnowsza wersja' },
   'preset.newer': { en: 'Preset {id}: a newer version, {newest}, is available', pl: 'Preset {id}: jest nowsza wersja, {newest}' },
   'preset.newer.fix': {
-    en: 'Read what changed on the Presets page, then set "preset": "{newest}" when ready; {id} keeps working.',
-    pl: 'Przeczytaj, co się zmieniło, na stronie Presety, a potem ustaw "preset": "{newest}"; {id} dalej działa.',
+    en: 'Read what changed on the Presets page; npx --yes mydevil-deploy@{version} config upgrade --preset {newest} shows the differences and keeps the values of {id} unless you take the new ones. {id} keeps working.',
+    pl: 'Przeczytaj, co się zmieniło, na stronie Presety; npx --yes mydevil-deploy@{version} config upgrade --preset {newest} pokaże różnice i zostawi wartości {id}, chyba że wybierzesz nowe. {id} dalej działa.',
   },
   'composer.nolock': {
     en: '{command} runs composer install without {lock} (composer.json is there): every deployment installs the newest versions allowed',

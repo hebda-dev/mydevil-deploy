@@ -38,6 +38,8 @@ npx --yes mydevil-deploy@0.1.2 --env staging --dry-run
   editor suggests the keys and explains each one. The schema also ships in the npm package (`schema/v1.json`).
 - **An unknown key is an error**, with the closest name as a hint (`helth_url` → did you mean `health_url`?), so
   a typo cannot silently turn a setting off.
+- **A renamed setting is an error too** ([MDD-122](errors.md#mdd-122)), never a silent alias.
+  [`config upgrade`](cli.md#upgrading-the-config-file) renames it for you, here and in the CI files.
 
 ## Runtime versions and placeholders
 

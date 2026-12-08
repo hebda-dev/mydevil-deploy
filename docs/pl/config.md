@@ -38,6 +38,8 @@ npx --yes mydevil-deploy@0.1.2 --env staging --dry-run
   wtedy klucze i opisuje każdy z nich. Schemat jest też w paczce npm (`schema/v1.json`).
 - **Nieznany klucz to błąd**, z najbliższą nazwą jako podpowiedzią (`helth_url` → czy chodziło o `health_url`?),
   więc literówka nie wyłączy po cichu żadnego ustawienia.
+- **Stara nazwa ustawienia też jest błędem** ([MDD-122](errors.md#mdd-122)), nigdy cichym aliasem.
+  [`config upgrade`](cli.md#aktualizacja-pliku-konfiguracyjnego) zmieni ją za ciebie, tutaj i w plikach CI.
 
 ## Wersje runtime'ów i placeholdery
 

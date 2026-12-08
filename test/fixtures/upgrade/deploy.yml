@@ -1,0 +1,28 @@
+name: Deploy
+on:
+  push:
+    branches: [main]
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@0000000000000000000000000000000000000000 # v4.0.0
+      - name: Deploy
+        uses: hebda-dev/mydevil-deploy@1111111111111111111111111111111111111111 # v0.1.0
+        with:
+          host: s1.mydevil.net
+          username: deploy
+          ssh_private_key: ${{ secrets.MYDEVIL_SSH_KEY }}
+          target: domains/example.com/public_nodejs
+          post_deploy_command: |
+            /usr/local/bin/npm24 ci --omit=dev
+          atomic: true # one release at a time
+          restart_domain: example.com
+      - name: Check the staging site
+        run: |
+          npx --yes mydevil-deploy@0.1.0 deploy --dry-run \
+            --restart-domain staging.example.com \
+            --atomic --warmup-url https://staging.example.com/health
+      - name: Unrelated
+        run: other-tool --atomic -c mydevil-deploy.json

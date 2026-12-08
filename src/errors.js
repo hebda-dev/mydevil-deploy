@@ -142,7 +142,10 @@ const CODES = Object.freeze({
   },
   'MDD-122': {
     title: { en: 'A setting was renamed', pl: 'Ustawienie ma nową nazwę' },
-    fix: { en: 'Use the new name given in the message (see the docs of the inputs or the CLI).', pl: 'Użyj nowej nazwy podanej w komunikacie (zob. dokumentację parametrów albo CLI).' },
+    fix: {
+      en: 'Use the new name given in the message; mydevil-deploy config upgrade renames it in the config file and the CI files for you (see the docs of the CLI).',
+      pl: 'Użyj nowej nazwy podanej w komunikacie; mydevil-deploy config upgrade zmieni ją za ciebie w pliku konfiguracyjnym i w plikach CI (zob. dokumentację CLI).',
+    },
   },
   'MDD-123': {
     title: { en: 'Invalid strategy', pl: 'Nieprawidłowa strategia' },
@@ -209,6 +212,13 @@ const CODES = Object.freeze({
     fix: {
       en: 'Name a preset with its version, e.g. "node@1"; the presets are listed in the documentation (Presets).',
       pl: 'Podaj preset razem z wersją, np. "node@1"; listę presetów zawiera dokumentacja (Presety).',
+    },
+  },
+  'MDD-133': {
+    title: { en: 'The upgrade of the config file was not confirmed', pl: 'Aktualizacja pliku konfiguracyjnego nie została potwierdzona' },
+    fix: {
+      en: 'Answer y at the prompt, or pass --yes when no terminal is attached (scripts, CI); --dry-run only shows the changes, and --check only tells whether there are any.',
+      pl: 'Odpowiedz y na pytanie albo dodaj --yes, gdy nie ma terminala (skrypty, CI); --dry-run tylko pokazuje zmiany, a --check tylko mówi, czy jakieś są.',
     },
   },
   'MDD-201': {

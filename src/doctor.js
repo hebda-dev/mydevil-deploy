@@ -20,6 +20,7 @@ import { deployKeysScript } from './remote/init.js';
 import { setTarget, lockOwner } from './deploy.js';
 import { INHERIT, listItems } from './config.js';
 import { PLATFORM, brandOf, brandNames, hostingName } from './brand.js';
+import { VERSION } from './version.js';
 
 /**
  * @typedef {'ok' | 'warning' | 'error'} Status
@@ -77,7 +78,7 @@ function offlineChecks({ load, where, cwd, today, lang, workflows = true }) {
     const id = presetId(resolved.preset);
     const newest = PRESETS.filter((p) => p.name === resolved.preset?.name).sort((a, b) => b.version - a.version)[0];
     findings.push(newest.version > resolved.preset.version
-      ? { status: 'warning', check: 'preset', message: t(lang, 'preset.newer', { id, newest: presetId(newest) }), fix: t(lang, 'preset.newer.fix', { id, newest: presetId(newest) }) }
+      ? { status: 'warning', check: 'preset', message: t(lang, 'preset.newer', { id, newest: presetId(newest) }), fix: t(lang, 'preset.newer.fix', { id, newest: presetId(newest), version: VERSION }) }
       : { status: 'ok', check: 'preset', message: t(lang, 'preset.ok', { id }) });
     findings.push(...presetListFindings(resolved, lang));
   }

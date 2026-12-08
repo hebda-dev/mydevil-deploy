@@ -14,6 +14,14 @@ contract. A published preset version (for example `laravel@1`) never changes, al
 
 ### Added
 
+- **`config upgrade`** renames old settings for you, in `mydevil-deploy.json` and in the CI files (GitHub and
+  Forgejo workflows, `.gitlab-ci.yml`, `bitbucket-pipelines.yml`): it shows the diff and writes after a yes
+  (`--yes` without a terminal, [MDD-133](docs/errors.md#mdd-133)); `--dry-run` only shows it, and `--check` ends
+  with exit code 1 when there is anything to change. A change that would alter a deployment asks first, and the
+  default answer keeps the current behavior (e.g. `restart_domain` becomes `domain` with `"health_url": "off"`).
+  `--preset <name@N>` moves to a newer preset version and keeps the values of the old one unless you take the new
+  ones. [MDD-122](docs/errors.md#mdd-122) and the `check` warning about a newer preset name the command.
+
 - **An account per environment in `init`**: it asks for the account of each environment (the one before is the
   default), so staging and production can be on different accounts. In a terminal it offers the accounts it finds
   on this computer, to choose by number: those of an existing `mydevil-deploy.json` and the `Host` entries of

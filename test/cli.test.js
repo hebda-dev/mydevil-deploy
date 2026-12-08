@@ -468,7 +468,7 @@ test('CLI config file v1: environments, config print --show-origin, config valid
     const invalid = cli(d, ['config', 'validate', '-c', cfg, '--env', 'production', '--port', 'x']);
     assert.equal(invalid.status, 1);
     assert.match(invalid.stderr, /MDD-104/);
-    assert.match(cli(d, ['config', 'show']).stderr, /MDD-118: config needs print or validate/);
+    assert.match(cli(d, ['config', 'show']).stderr, /MDD-118: config needs print, validate or upgrade/);
 
     // runtime: placeholders become absolute paths in print; a version MyDevil lacks fails validate.
     const rt = path.join(d.project, 'runtime.json');
@@ -497,6 +497,75 @@ test('CLI config file v1: environments, config print --show-origin, config valid
   } finally {
     fs.rmSync(d.root, { recursive: true, force: true });
   }
+});
+
+test('CLI config upgrade: --check and --dry-run change nothing, no terminal needs --yes, --yes writes', () => {
+  const d = setup();
+  const fixtures = path.join(import.meta.dirname, 'fixtures', 'upgrade');
+  const cfg = path.join(d.project, 'mydevil-deploy.json');
+  const wf = path.join(d.project, '.github', 'workflows', 'deploy.yml');
+  fs.mkdirSync(path.dirname(wf));
+  fs.copyFileSync(path.join(fixtures, 'old-names.json'), cfg);
+  fs.copyFileSync(path.join(fixtures, 'deploy.yml'), wf);
+  fs.chmodSync(cfg, 0o640);
+  const old = [fs.readFileSync(cfg, 'utf8'), fs.readFileSync(wf, 'utf8')];
+  const unchanged = () => assert.deepEqual([fs.readFileSync(cfg, 'utf8'), fs.readFileSync(wf, 'utf8')], old);
+  const { version } = JSON.parse(fs.readFileSync(path.join(import.meta.dirname, '..', 'package.json'), 'utf8'));
+
+  // A deployment does not rewrite the file; it names the command that does, at its own version.
+  const deploy = cli(d, ['config', 'validate']);
+  assert.equal(deploy.status, 1);
+  assert.match(deploy.stderr, new RegExp(`MDD-122: post_deploy_command in mydevil-deploy\\.json is now prepare_command \\(npx --yes mydevil-deploy@${version.replace(/\./g, '\\.')} config upgrade renames it\\)`));
+
+  const check = cli(d, ['config', 'upgrade', '--check']);
+  assert.equal(check.status, 1, check.stderr);
+  assert.equal(check.stdout, '');
+  assert.match(check.stderr, /^Changes:\n {2}mydevil-deploy\.json: post_deploy_command → prepare_command\n/);
+  assert.match(check.stderr, /\n {2}\.github\/workflows\/deploy\.yml:21: restart_domain → domain, health_url: 'off' added\n/);
+  unchanged();
+
+  const dry = cli(d, ['config', 'upgrade', '--dry-run']);
+  assert.equal(dry.status, 0, dry.stderr);
+  assert.match(dry.stdout, /^--- a\/mydevil-deploy\.json\n\+\+\+ b\/mydevil-deploy\.json\n@@ /);
+  assert.match(dry.stdout, /\n-  "atomic": true,\n/);
+  assert.match(dry.stdout, /\n--- a\/\.github\/workflows\/deploy\.yml\n/);
+  unchanged();
+
+  // spawnSync gives no terminal: the questions take their defaults, and writing needs --yes.
+  const ask = cli(d, ['config', 'upgrade']);
+  assert.equal(ask.status, 1);
+  assert.match(ask.stderr, /MDD-133: config upgrade asks before it writes; pass --yes/);
+  assert.equal(ask.stdout, dry.stdout);
+  unchanged();
+
+  const yes = cli(d, ['config', 'upgrade', '--yes']);
+  assert.equal(yes.status, 0, yes.stderr);
+  assert.match(yes.stderr, /Written: mydevil-deploy\.json, \.github\/workflows\/deploy\.yml\./);
+  assert.equal(fs.readFileSync(cfg, 'utf8'), fs.readFileSync(path.join(fixtures, 'old-names.upgraded.json'), 'utf8'));
+  assert.equal(fs.readFileSync(wf, 'utf8'), fs.readFileSync(path.join(fixtures, 'deploy.upgraded.yml'), 'utf8'));
+  assert.equal(fs.statSync(cfg).mode & 0o777, 0o640);
+  assert.deepEqual(fs.readdirSync(d.project).filter((f) => f.endsWith('.upgrade')), []);
+  const valid = cli(d, ['config', 'validate']);
+  assert.equal(valid.status, 0, valid.stderr);
+
+  const again = cli(d, ['config', 'upgrade', '--check']);
+  assert.equal(again.status, 0, again.stderr);
+  assert.equal(again.stderr, 'Nothing to upgrade: mydevil-deploy.json, .github/workflows/deploy.yml are up to date.\n');
+});
+
+test('CLI config upgrade: what is left by hand gives exit code 1; a wrong --preset or option is an error', () => {
+  const d = setup();
+  const other = path.join(d.project, 'other.json');
+  fs.writeFileSync(other, `${JSON.stringify({ preset: 'node@1', host: 's1.mydevil.net', atomic: true, warmup_url: 'https://example.com/', health_url: 'https://example.com/up' }, null, 2)}\n`);
+  const r = cli(d, ['config', 'upgrade', '-c', 'other.json', '--yes']);
+  assert.equal(r.status, 1, r.stderr);
+  assert.match(r.stderr, /To change by hand:\n {2}other\.json: warmup_url: health_url is set too; keep health_url and remove warmup_url\n/);
+  assert.match(r.stderr, /Written: other\.json\./);
+  assert.equal(JSON.parse(fs.readFileSync(other, 'utf8')).strategy, 'atomic');
+
+  assert.match(cli(d, ['config', 'upgrade', '-c', 'other.json', '--preset', 'node@1']).stderr, /MDD-132: --preset node@1 is not newer than node@1/);
+  assert.match(cli(d, ['config', 'upgrade', '-c', 'missing.json']).stderr, /MDD-115: Cannot read config file missing\.json/);
+  assert.match(cli(d, ['config', 'upgrade', '--json']).stderr, /MDD-118: Unknown option '--json'/);
 });
 
 test('CLI check and doctor: findings in English or Polish, JSON, exit code 1 only on an error', { skip: !hasRsync }, () => {

@@ -24,8 +24,9 @@ import { offlineChecks, remoteChecks, countFindings, formatFindings } from '../s
 import { chooseLang, t } from '../src/messages.js';
 import { MddError } from '../src/errors.js';
 import { exportGitSource } from '../src/git.js';
+import { runUpgrade } from '../src/upgrade.js';
+import { VERSION } from '../src/version.js';
 
-const PKG = JSON.parse(fs.readFileSync(path.join(import.meta.dirname, '..', 'package.json'), 'utf8'));
 const IN_GITHUB_ACTIONS = process.env.GITHUB_ACTIONS === 'true';
 // --json: events as JSON lines on stdout; everything else (log lines, ssh and rsync output) goes to stderr.
 // Read from argv directly, so that even an error in the options themselves is reported as JSON.
@@ -135,7 +136,7 @@ async function init(argv) {
       if (resolved && cfg) findings.push(...(await doctorRemote(cfg, resolved, {}, lang)));
       return formatFindings(findings, lang);
     },
-    version: PKG.version,
+    version: VERSION,
     // The config is meant for this CLI, which may run in local mode, so a ~/.ssh/config alias is fine.
     validate: (file, env) => {
       const r = resolveSettings({ file, env });
@@ -144,8 +145,46 @@ async function init(argv) {
   });
 }
 
+/** mydevil-deploy config upgrade: rewrites the config file and the CI files after a change of the contract (src/upgrade.js). */
+async function configUpgrade(argv) {
+  let args;
+  try {
+    args = parseArgs({
+      args: argv,
+      options: {
+        config: { type: 'string', short: 'c' },
+        preset: { type: 'string' },
+        yes: { type: 'boolean', short: 'y' },
+        'dry-run': { type: 'boolean' },
+        check: { type: 'boolean' },
+        help: { type: 'boolean', short: 'h' },
+      },
+      strict: true,
+      allowPositionals: false,
+    }).values;
+  } catch (e) {
+    throw new MddError('MDD-118', `${e.message}\nRun "mydevil-deploy --help" for usage.`);
+  }
+  if (args.help) return void process.stdout.write(HELP);
+  // Questions only in a terminal: without one each takes the answer that keeps the current behavior.
+  const terminal = Boolean(process.stdin.isTTY && process.stderr.isTTY);
+  process.exitCode = await runUpgrade({
+    cwd: process.cwd(),
+    file: args.config ?? DEFAULT_CONFIG_FILE,
+    preset: args.preset,
+    yes: args.yes,
+    dryRun: args['dry-run'],
+    check: args.check,
+    ask: terminal ? (q) => confirm(q.text, q.def) : undefined,
+    confirm: terminal ? (question) => confirm(question) : undefined,
+    out: (text) => process.stdout.write(text),
+    log: (line) => process.stderr.write(`${line}\n`),
+  });
+}
+
 async function main() {
   if (process.argv[2] === 'init') return init(process.argv.slice(3));
+  if (process.argv[2] === 'config' && process.argv[3] === 'upgrade') return configUpgrade(process.argv.slice(4));
   // mydevil-deploy unlock --force <settings>: removes a lock left by a deployment that was killed.
   // mydevil-deploy releases / rollback [--to <id>] [--yes] <settings>: kept releases (strategy atomic).
   // mydevil-deploy config print [--show-origin] | config validate <settings>: no connection.
@@ -154,7 +193,7 @@ async function main() {
   const isUnlock = sub === 'unlock';
   const configCommand = sub === 'config' ? process.argv[3] : '';
   if (sub === 'config' && configCommand !== 'print' && configCommand !== 'validate') {
-    throw new MddError('MDD-118', `config needs print or validate, not "${configCommand ?? ''}"\nRun "mydevil-deploy --help" for usage.`);
+    throw new MddError('MDD-118', `config needs print, validate or upgrade, not "${configCommand ?? ''}"\nRun "mydevil-deploy --help" for usage.`);
   }
   const args = parseCommandLine(process.argv.slice(sub === 'config' ? 4 : sub ? 3 : 2), { unlock: isUnlock, rollback: sub === 'rollback', doctor: sub === 'check' || sub === 'doctor' });
   // As in the action: without --config, ./mydevil-deploy.json is read when it exists.
@@ -164,7 +203,7 @@ async function main() {
     throw new MddError('MDD-118', 'unlock removes the lock of another deployment, even a running one; run it with --force');
   }
   if (args.help) return void process.stdout.write(HELP);
-  if (args.version) return void process.stdout.write(`${PKG.version}\n`);
+  if (args.version) return void process.stdout.write(`${VERSION}\n`);
   if (process.platform === 'win32') {
     throw new MddError('MDD-121', 'Windows is not supported — run mydevil-deploy from WSL, Linux or macOS');
   }
@@ -234,7 +273,7 @@ async function main() {
         lockRelease = lockArgs;
       },
     },
-    meta: { owner: `cli ${os.hostname()}`, version: PKG.version, commit },
+    meta: { owner: `cli ${os.hostname()}`, version: VERSION, commit },
     rollback,
   });
   if (result.dbBackupFile) say(`Database backup file: ~/${result.dbBackupFile}`);
@@ -391,11 +430,15 @@ function printConfig(resolved, showOrigin) {
   }
 }
 
-/** Asks a yes/no question in the terminal (on stderr, so that stdout stays JSON with --json). */
-async function confirm(question) {
+/**
+ * Asks a yes/no question in the terminal (on stderr, so that stdout stays JSON with --json, or the diff of config
+ * upgrade). An empty or other answer takes the default.
+ */
+async function confirm(question, def = false) {
   const rl = readline.createInterface({ input: process.stdin, output: process.stderr });
   try {
-    return /^y(es)?$/i.test((await rl.question(`${question} [y/N] `)).trim());
+    const answer = (await rl.question(`${question} ${def ? '[Y/n]' : '[y/N]'} `)).trim();
+    return /^y(es)?$/i.test(answer) || (def && !/^no?$/i.test(answer));
   } finally {
     rl.close();
   }
