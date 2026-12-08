@@ -12,7 +12,9 @@
 > **Projekt nieoficjalny.** Nie jest tworzony, rekomendowany ani wspierany przez MyDevil.net.
 >
 > **Linki partnerskie:** linki do MyDevil.net w tej dokumentacji są linkami partnerskimi — jeśli zarejestrujesz się
-> przez nie, autor projektu otrzyma prowizję, a Ty otrzymasz 20% zniżki na swoje nowe konto.
+> przez nie, autor projektu otrzyma prowizję, a Ty otrzymasz 20% zniżki na swoje nowe konto. `init` pokazuje taki
+> link tylko wtedy, gdy nie znajdzie konta na twoim komputerze i wpiszesz `nowe`, zawsze obok tej samej strony bez
+> kodu; `MYDEVIL_DEPLOY_NO_REFERRAL=1` go ukrywa.
 >
 > **Wersja 0.x.** Do wersji 1.0 nazwy ustawień i wartości domyślne mogą się jeszcze zmienić, ale nigdy po cichu:
 > każda taka zmiana jest w [changelogu](CHANGELOG.md) (po angielsku) w sekcji **Breaking**, a ustawienie o zmienionej

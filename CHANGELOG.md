@@ -30,6 +30,11 @@ contract. A published preset version (for example `laravel@1`) never changes, al
   it in `~/.ssh/mydevil-deploy.conf` (`Match host <server> user <login>`, `IdentitiesOnly yes`), with one
   `Include` line at the top of `~/.ssh/config` and a copy of that file. Without a terminal it changes nothing in
   `~/.ssh` and gives the blocks in the next steps.
+- **No account yet? Type `new` in `init`**: when it finds no account or server on this computer and none is given,
+  the account question in a terminal offers it in one line (not with `--yes`, without a terminal or in CI). It shows
+  where an account is created on MyDevil, SMALL.PL and hostUNO; for MyDevil a referral link sits next to the page
+  without a code, with who gets what, and `MYDEVIL_DEPLOY_NO_REFERRAL=1` leaves it out. Nothing is filled in or sent,
+  and the browser opens only after a link's number. Then it lists the steps for the new account and asks again.
 
 ### Changed
 

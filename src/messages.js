@@ -127,6 +127,46 @@ const MESSAGES = Object.freeze({
     en: 'Servers in your known_hosts or ~/.ssh/config, without a login: {list}',
     pl: 'Serwery z twojego known_hosts albo ~/.ssh/config, bez loginu: {list}',
   },
+  'init.q.account.new': {
+    en: 'Creating a new account ({brands})? Type new.',
+    pl: 'Zakładasz nowe konto ({brands})? Wpisz nowe.',
+  },
+  'init.signup.intro': {
+    en: 'An account is created in your browser, on the brand\'s website: an account in the payment system, a package and the payment. mydevil-deploy fills in and sends nothing there. These brands belong to one operator and work the same with mydevil-deploy:',
+    pl: 'Konto zakładasz w przeglądarce, na stronie marki: konto w systemie płatności, pakiet i płatność. mydevil-deploy niczego tam nie wypełnia ani nie wysyła. Te marki należą do jednego operatora i działają z mydevil-deploy tak samo:',
+  },
+  'init.signup.with_code': { en: 'with a referral code:', pl: 'z kodem polecającym:' },
+  'init.signup.without_code': { en: 'without a code:', pl: 'bez kodu:' },
+  'init.signup.referral': {
+    en: 'With the code you get 20% off the first payment, and the author of mydevil-deploy gets points for {brand} services. If the order\'s referral code field is empty, type {code}.',
+    pl: 'Z kodem dostajesz 20% zniżki na pierwszą płatność, a autor mydevil-deploy dostaje punkty na usługi {brand}. Jeśli pole „Kod polecającego” w zamówieniu jest puste, wpisz {code}.',
+  },
+  'init.q.open': { en: 'Open a link in your browser?', pl: 'Otworzyć link w przeglądarce?' },
+  'init.q.open.help': {
+    en: 'Type its number, or press Enter to open nothing.',
+    pl: 'Wpisz jego numer albo naciśnij Enter, żeby niczego nie otwierać.',
+  },
+  'init.signup.open_failed': {
+    en: 'No browser could be opened from here; copy the link.',
+    pl: 'Nie udało się stąd otworzyć przeglądarki; skopiuj link.',
+  },
+  'init.signup.next': { en: 'When the account is ready:', pl: 'Gdy konto będzie gotowe:' },
+  'init.signup.next.login': {
+    en: 'the brand gives you the login and the SSH server (such as s1.mydevil.net) after sign-up;',
+    pl: 'login i serwer SSH (np. s1.mydevil.net) podaje marka po założeniu konta;',
+  },
+  'init.signup.next.key': {
+    en: 'add your public SSH key in the DevilWEB panel, or with ssh-copy-id login@server (no key yet: ssh-keygen -t ed25519); a password goes only into ssh or the panel, never into mydevil-deploy;',
+    pl: 'dodaj swój publiczny klucz SSH w panelu DevilWEB albo poleceniem ssh-copy-id login@serwer (bez klucza: ssh-keygen -t ed25519); hasło wpisujesz tylko w ssh albo w panelu, nigdy w mydevil-deploy;',
+  },
+  'init.signup.next.fingerprint': {
+    en: 'before the first connection, compare the server\'s key with the brand\'s list: {list};',
+    pl: 'przed pierwszym połączeniem porównaj klucz serwera z listą marki: {list};',
+  },
+  'init.signup.next.then': {
+    en: 'then type the account here, or run mydevil-deploy init again later.',
+    pl: 'potem wpisz konto tutaj albo uruchom później ponownie mydevil-deploy init.',
+  },
   'init.q.key': { en: 'Key for {account}', pl: 'Klucz dla {account}' },
   'init.q.key.server': {
     en: 'There is another account on {server} ({accounts}): ssh offers your keys one by one, and the server may end the login before it reaches the right one.',

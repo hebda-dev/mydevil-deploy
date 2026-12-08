@@ -2,6 +2,8 @@
 
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import path from 'node:path';
 import { brands, brandOf, serverNames } from '../src/brand.js';
 import { facts } from '../src/runtime.js';
 import { sshConfig } from '../src/init/server.js';
@@ -18,18 +20,41 @@ test('data/mydevil-facts.json brands: public facts, each domain owned by one bra
       assert.ok(!owner.has(d), `${d} in ${owner.get(d)} and ${b.id}`);
       owner.set(d, b.id);
     }
-    for (const key of /** @type {const} */ (['site', 'help', 'signup'])) {
+    for (const key of /** @type {const} */ (['site', 'help', 'fingerprints', 'signup'])) {
       assert.equal(new URL(b[key]).protocol, 'https:', `${b.id}: ${key}`);
     }
-    // A referral link is optional (D23.6), points at the brand's own site and is never the only way to sign up.
+    // The host keys are on the brand's own help site; init points there before the first connection (M12).
+    assert.equal(new URL(b.fingerprints).hostname, new URL(b.help).hostname, `${b.id}: fingerprints`);
+    // One line about the brand for the new-account offer in init, in both languages, with nothing a terminal reads.
+    for (const lang of /** @type {const} */ (['en', 'pl'])) assert.match(b.about[lang], /^[\p{L}\p{N} ,.()/-]{5,80}$/u, `${b.id}: about.${lang}`);
+    // A referral link is optional (D23.6), points at the brand's own site, carries its code and is never the only
+    // way to sign up.
+    assert.equal(b.referral === null, b.referral_code === null, `${b.id}: referral and referral_code`);
     if (b.referral !== null) {
       assert.equal(new URL(b.referral).hostname, new URL(b.site).hostname, `${b.id}: referral`);
       assert.notEqual(b.referral, b.signup, `${b.id}: signup without the code`);
+      assert.match(/** @type {string} */ (b.referral_code), /^[A-Z0-9]{4,32}$/, `${b.id}: referral_code`);
+      assert.ok(b.referral.includes(/** @type {string} */ (b.referral_code)), `${b.id}: the code in the link`);
     }
     if (b.checked_on_account !== null) assert.match(b.checked_on_account, /^\d{4}-\d{2}-\d{2}$/, b.id);
     assert.equal(b.servers.name.split('{n}').length, 2, `${b.id}: one {n} in ${b.servers.name}`);
     assert.ok(Number.isInteger(b.servers.first) && b.servers.first >= 0 && b.servers.first <= b.servers.last, b.id);
   }
+});
+
+test('referral links in the READMEs and docs are the ones in the brand registry', () => {
+  const root = path.join(import.meta.dirname, '..');
+  const known = new Set(brands().map((b) => b.referral).filter(Boolean));
+  const files = ['README.md', 'README.pl.md', ...fs.readdirSync(path.join(root, 'docs'), { recursive: true, encoding: 'utf8' })
+    .filter((f) => f.endsWith('.md')).map((f) => path.join('docs', f))];
+  let count = 0;
+  for (const f of files) {
+    for (const [link] of fs.readFileSync(path.join(root, f), 'utf8').matchAll(/https?:\/\/[^\s)>\]"']*\/pp\/[^\s)>\]"']*/g)) {
+      count++;
+      assert.ok(known.has(link), `${f}: ${link}`);
+    }
+  }
+  assert.ok(count > 0, 'the docs link the referral program');
 });
 
 test('brandOf: the brand from the domain of the SSH server, any case, with or without the final dot', () => {

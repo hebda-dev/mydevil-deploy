@@ -28,8 +28,11 @@
       "servers": { "name": "s{n}.mydevil.net", "first": 0, "last": 99 },
       "site": "https://www.mydevil.net/",
       "help": "https://pomoc.mydevil.net/",
+      "fingerprints": "https://pomoc.mydevil.net/Fingerprint/",
+      "about": { "en": "Poland, in Polish, prices in PLN", "pl": "Polska, po polsku, ceny w PLN" },
       "signup": "https://www.mydevil.net/nasza-oferta/",
       "referral": "https://www.mydevil.net/pp/50Z9OOPPVA",
+      "referral_code": "50Z9OOPPVA",
       "checked_on_account": "2026-12-01"
     },
     "small": {
@@ -38,8 +41,11 @@
       "servers": { "name": "s{n}.small.pl", "first": 0, "last": 4 },
       "site": "https://www.small.pl/",
       "help": "https://pomoc.small.pl/",
+      "fingerprints": "https://pomoc.small.pl/Fingerprint/",
+      "about": { "en": "Poland, in Polish, prices in PLN", "pl": "Polska, po polsku, ceny w PLN" },
       "signup": "https://www.small.pl/#oferta",
       "referral": null,
+      "referral_code": null,
       "checked_on_account": null
     },
     "hostuno": {
@@ -48,8 +54,11 @@
       "servers": { "name": "s{n}.hostuno.com", "first": 0, "last": 2 },
       "site": "https://www.hostuno.com/",
       "help": "https://docs.hostuno.com/",
+      "fingerprints": "https://docs.hostuno.com/Fingerprint/",
+      "about": { "en": "worldwide, in English, prices in EUR, USD or PLN", "pl": "cały świat, po angielsku, ceny w EUR, USD albo PLN" },
       "signup": "https://www.hostuno.com/our-offer/",
       "referral": null,
+      "referral_code": null,
       "checked_on_account": null
     }
   }

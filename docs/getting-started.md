@@ -1,6 +1,8 @@
 # Quick start
 
-You need a MyDevil.net account with SSH access. Don't have one yet? [Create an account on MyDevil.net with a 20% discount](https://www.mydevil.net/pp/50Z9OOPPVA).
+You need a MyDevil.net account with SSH access. Don't have one yet? [Create an account on MyDevil.net with a 20% discount](https://www.mydevil.net/pp/50Z9OOPPVA),
+or run `init` and type `new` at the account question: it shows where to create an account on MyDevil, SMALL.PL or
+hostUNO, with and without a referral code ([details](cli.md#no-account-yet)).
 
 ## The quick way: `init`
 

@@ -5,7 +5,9 @@
 > **Unofficial.** This project is not created, endorsed, or supported by MyDevil.net.
 >
 > **Referral links:** links to MyDevil.net in this documentation are referral links — if you sign up through them,
-> the author of this project receives a commission, and you get a 20% discount on your new account.
+> the author of this project receives a commission, and you get a 20% discount on your new account. `init` shows
+> such a link only when it finds no account on your computer and you type `new`, always next to the same page without
+> a code; `MYDEVIL_DEPLOY_NO_REFERRAL=1` leaves it out.
 >
 > **Version 0.x.** Before 1.0, setting names and default values may still change, but never silently: every such
 > change is listed under **Breaking** in the [changelog](../CHANGELOG.md), and a renamed setting fails with an error that

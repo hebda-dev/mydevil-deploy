@@ -1,6 +1,8 @@
 # Szybki start
 
-Potrzebujesz konta na MyDevil.net z dostępem SSH. Nie masz jeszcze konta? [Załóż je na MyDevil.net z 20% zniżką](https://www.mydevil.net/pp/50Z9OOPPVA).
+Potrzebujesz konta na MyDevil.net z dostępem SSH. Nie masz jeszcze konta? [Załóż je na MyDevil.net z 20% zniżką](https://www.mydevil.net/pp/50Z9OOPPVA)
+albo uruchom `init` i przy pytaniu o konto wpisz `nowe`: pokaże, gdzie założyć konto na MyDevil, SMALL.PL albo
+hostUNO, z kodem polecającym i bez niego ([szczegóły](cli.md#nie-masz-konta)).
 
 ## Szybko: `init`
 

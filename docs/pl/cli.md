@@ -200,6 +200,20 @@ npx --yes mydevil-deploy@0.1.2 init --yes --preset laravel --env production,stag
 Na koniec `init` wypisuje, co zostało do zrobienia, np. zapisanie pliku klucza jako sekretu CI, i polecenie `git`
 dla nowych plików.
 
+### Nie masz konta
+
+Gdy `init` nie znajdzie na tym komputerze żadnego konta ani serwera MyDevil, a konta nie podasz (flagi,
+`mydevil-deploy.json`), pytanie o konto ma jedną linię więcej: wpisz `nowe` (działa też `new`). Wtedy `init`
+pokazuje, gdzie zakłada się konto: w przeglądarce, na stronie marki (konto w systemie płatności, pakiet i płatność).
+Niczego tam nie wypełnia ani nie wysyła i nie łączy się z siecią. Wymienia MyDevil, SMALL.PL i hostUNO, marki jednego
+operatora, które działają z mydevil-deploy tak samo. Przy MyDevil link polecający stoi obok tej samej strony bez
+kodu, z informacją, kto co dostaje: ty 20% zniżki na pierwszą płatność, a autor mydevil-deploy punkty na usługi
+MyDevil. `MYDEVIL_DEPLOY_NO_REFERRAL=1` ukrywa link polecający. Przeglądarka otwiera się tylko wtedy, gdy wpiszesz
+numer linku. Potem `init` mówi, co zrobić, gdy konto będzie gotowe (login i serwer od marki, twój klucz SSH w
+panelu DevilWEB albo przez `ssh-copy-id`, klucz serwera porównany ze stroną Fingerprint marki), i znów pyta o konto;
+możesz też przerwać i uruchomić `init` później. Z `--yes`, bez terminala albo w CI (ustawione `CI`) tej linii nie
+ma.
+
 ## Usuwanie pozostawionej blokady przez `unlock`
 
 Deploy zakłada blokadę na serwerze (`<target>.lock`, zob. [Deploy atomowy](atomic.md#pierwszy-deploy-blokada-i-znacznik-wydania))

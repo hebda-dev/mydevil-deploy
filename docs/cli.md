@@ -201,6 +201,20 @@ npx --yes mydevil-deploy@0.1.2 init --yes --preset laravel --env production,stag
 When it is done, `init` lists what is left, e.g. storing a key file as a CI secret, and the `git` command for
 the new files.
 
+### No account yet
+
+When `init` finds no account or MyDevil server on this computer and none is given (flags, `mydevil-deploy.json`),
+the account question has one more line: type `new` (`nowe` works too). `init` then shows where an account is
+created: in your browser, on the brand's website (an account in the payment system, a package and the payment). It
+fills in and sends nothing there and makes no network request. It lists MyDevil, SMALL.PL and hostUNO, brands of one
+operator that work the same with mydevil-deploy. For MyDevil, a referral link sits next to the same page without a
+code, with what each side gets: you get 20% off the first payment, and the author of mydevil-deploy gets points for
+MyDevil services. `MYDEVIL_DEPLOY_NO_REFERRAL=1` leaves the referral link out. The browser opens only when you type a
+link's number. Then `init` lists what to do when the account is ready (the login and server from the brand, your SSH
+key in the DevilWEB panel or with `ssh-copy-id`, the server's key against the brand's Fingerprint page) and asks for
+the account again; you can also stop and run `init` later. With `--yes`, without a terminal or in CI (`CI` set) there
+is no such line.
+
 ## Removing a stale lock with `unlock`
 
 A deployment holds a lock on the server (`<target>.lock`, see [Atomic deployments](atomic.md#first-deployment-the-lock-and-the-release-marker))

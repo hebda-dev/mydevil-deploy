@@ -17,6 +17,7 @@ import { jsonLines } from '../src/report.js';
 import { HELP, parseCommandLine, resolveArgs, accessor, localFile } from '../src/cli.js';
 import { DEFAULT_CONFIG_FILE, describeSettings, presetInfo, readConfigFile, resolveSettings } from '../src/config.js';
 import { runInit } from '../src/init.js';
+import { openUrl } from '../src/init/signup.js';
 import { offlineChecks, remoteChecks, countFindings, formatFindings } from '../src/doctor.js';
 import { chooseLang, t } from '../src/messages.js';
 import { MddError } from '../src/errors.js';
@@ -125,6 +126,8 @@ async function init(argv) {
     lang,
     // ssh and ssh-keygen with the user's own setup (agent, ~/.ssh/config, known_hosts); output is read, not shown.
     run: (cmd, cmdArgs, opts = {}) => runProcess(cmd, cmdArgs, { ...opts, agent: true }),
+    // A link of the new-account offer, after the user typed its number (src/init/signup.js).
+    open: (url) => openUrl(url),
     doctor: async (file, env, { workflows = true } = {}) => {
       const { findings, resolved, cfg } = offlineChecks({ load: () => loadSettings({ config: file, env }), where: file, cwd: process.cwd(), today: new Date(), lang, workflows });
       if (resolved && cfg) findings.push(...(await doctorRemote(cfg, resolved, {}, lang)));

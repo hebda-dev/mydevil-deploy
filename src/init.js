@@ -21,6 +21,8 @@ import { DEFAULT_CONFIG_FILE, readConfigFile } from './config.js';
 import { PRESETS, presetId } from './presets/index.js';
 import { detectProject, CI_PLATFORMS } from './init/detect.js';
 import { detectAccounts } from './init/accounts.js';
+import { NEW_ACCOUNT, linkArg, offersSignup, signupLinks } from './init/signup.js';
+import { brands } from './brand.js';
 import { CONF, INCLUDE_LINE, accountSsh, agentKeys, hasInclude, identityOf, keyArg, listKeys, matchBlock, sshPlan, writeSsh } from './init/keys.js';
 import { SHA_PLACEHOLDER, configObject, ciFiles, codeownersLines } from './init/files.js';
 import { releaseRef } from './init/pins.js';
@@ -211,18 +213,20 @@ async function readServer({ host, username, identityFile = '', run, say, lang })
  * CLI would reject the settings of that environment of the file. `run` runs local programs (ssh, ssh-keygen); with
  * it and without --no-server, init reads the server and offers the server changes. `doctor(file, env)` returns the
  * text of mydevil-deploy doctor. `home` holds the ~/.ssh whose accounts and keys are offered in the questions, and where
- * a chosen key is pinned. Returns the paths it wrote in the project (none in a dry run).
+ * a chosen key is pinned. `env` gives CI and MYDEVIL_DEPLOY_NO_REFERRAL; `open(url)` opens a link of the new-account
+ * offer in the browser (without it the links are only shown). Returns the paths it wrote in the project (none in a dry
+ * run).
  *
  * @param {{
  *   input: NodeJS.ReadableStream, output: NodeJS.WritableStream, cwd: string, file: string, force: boolean,
  *   interactive: boolean, dryRun: boolean, flags: InitFlags, lang: import('./messages.js').Lang, version: string,
  *   validate: (file: string, env: string) => void, run?: Run,
  *   doctor?: (file: string, env: string, opts?: { workflows?: boolean }) => Promise<string>,
- *   today?: Date, home?: string,
+ *   today?: Date, home?: string, env?: NodeJS.ProcessEnv, open?: import('./init/signup.js').Opener,
  * }} opts
  * @returns {Promise<string[]>}
  */
-async function runInit({ input, output, cwd, file, force, interactive, dryRun, flags, lang, version, validate, run, doctor, today = new Date(), home = os.homedir() }) {
+async function runInit({ input, output, cwd, file, force, interactive, dryRun, flags, lang, version, validate, run, doctor, today = new Date(), home = os.homedir(), env: processEnv = process.env, open }) {
   const p = createPrompter(input, output);
   const say = p.say;
   try {
@@ -344,6 +348,35 @@ async function runInit({ input, output, cwd, file, force, interactive, dryRun, f
         const a = /^\d+$/.test(v) ? found.accounts[Number(v) - 1] : undefined;
         return a ? { username: a.username, host: a.host } : serverArg(v);
       };
+      // Nothing on this computer points at an account: the account question also offers to create one (M12, D19),
+      // until the first account is given.
+      const signup = offersSignup({
+        interactive, env: processEnv, found, given: names.some((n) => { const a = accountOf(n); return Boolean(a.host || a.username); }),
+      });
+      // Where an account is created; the tool only shows the links and, after a number, opens one.
+      const newAccount = async () => {
+        const links = signupLinks({ env: processEnv });
+        say();
+        say(t(lang, 'init.signup.intro'));
+        links.forEach((l, i) => {
+          const several = links.filter((x) => x.brand.id === l.brand.id).length > 1;
+          if (links.findIndex((x) => x.brand.id === l.brand.id) === i) say(`  ${l.brand.name}: ${l.brand.about[lang]}`);
+          say(`    ${i + 1}) ${several ? `${t(lang, l.referral ? 'init.signup.with_code' : 'init.signup.without_code')} ` : ''}${l.url}`);
+          if (l.referral) say(`       ${t(lang, 'init.signup.referral', { brand: l.brand.name, code: /** @type {string} */ (l.brand.referral_code) })}`);
+        });
+        if (open) {
+          const n = await p.ask({ title: t(lang, 'init.q.open'), help: [t(lang, 'init.q.open.help')], check: (v) => linkArg(v, links.length) });
+          if (n > 0 && !(await open(links[n - 1].url))) say(`  ! ${t(lang, 'init.signup.open_failed')}`);
+        }
+        say();
+        say(t(lang, 'init.signup.next'));
+        for (const line of [
+          t(lang, 'init.signup.next.login'),
+          t(lang, 'init.signup.next.key'),
+          t(lang, 'init.signup.next.fingerprint', { list: brands().map((b) => `${b.name} ${b.fingerprints}`).join(', ') }),
+          t(lang, 'init.signup.next.then'),
+        ]) say(`  - ${line}`);
+      };
       /** @type {{ username: string, hostname: string }[]} the accounts chosen so far, on their servers */
       const chosen = [];
       // Which key ssh uses for an account: asked when ssh may offer the wrong keys first (another account on the
@@ -395,9 +428,18 @@ async function runInit({ input, output, cwd, file, force, interactive, dryRun, f
         const known = accountOf(name);
         const only = found.accounts.length === 1 ? found.accounts[0] : undefined;
         const def = known.host && known.username ? known : previous ?? only;
-        const account = await p.ask({
-          title: t(lang, 'init.q.account', { env: name }), help: accountHelp, def: def ? `${def.username}@${def.host}` : '', check: checkAccount,
-        });
+        const offer = signup && !previous;
+        /** @type {Account | null} */
+        let account = null;
+        while (!account) {
+          account = await p.ask({
+            title: t(lang, 'init.q.account', { env: name }),
+            help: offer ? [...accountHelp, t(lang, 'init.q.account.new', { brands: brands().map((b) => b.name).join(', ') })] : accountHelp,
+            def: def ? `${def.username}@${def.host}` : '',
+            check: (v) => (offer && NEW_ACCOUNT.test(v) ? null : checkAccount(v)),
+          });
+          if (!account) await newAccount();
+        }
         await chooseKey(account);
         const remote = await remoteOf(account);
         const domain = await p.ask({ title: t(lang, 'init.q.domain', { env: name }), help: [t(lang, 'init.q.domain.help')], def: domainOf(name), check: checkDomain(remote) });
