@@ -8,7 +8,10 @@ import os from 'node:os';
 import path from 'node:path';
 import { readConfigFile, resolveSettings, describeSettings } from '../src/config.js';
 import { configSchema, configSchemaText } from '../src/schema.js';
-import { CONFIG_KEYS, suggest } from '../src/settings.js';
+import { CONFIG_KEYS, SETTINGS, setting, suggest } from '../src/settings.js';
+import { accessor } from '../src/cli.js';
+import { readConfig } from '../src/deploy.js';
+import { DB_ENGINES } from '../src/remote/db.js';
 
 const ROOT = path.join(import.meta.dirname, '..');
 
@@ -92,6 +95,41 @@ test('schema/v1.json is generated from the registry and covers every config key'
   assert.equal(schema.properties.exclude.type, 'array');
   assert.equal(schema.properties.dry_run.type, 'boolean');
   assert.ok(!('ssh_private_key' in schema.properties));
+});
+
+test('schema: whole numbers as numbers or strings, the values of strategy, restart, db_backup and rollback_on_failure', () => {
+  const p = configSchema().properties;
+  assert.deepEqual(p.keep_releases.anyOf, [{ type: 'integer', minimum: 1, maximum: 20 }, { type: 'string', pattern: '^[0-9]*$' }]);
+  assert.deepEqual(p.port.anyOf[0], { type: 'integer', minimum: 1, maximum: 65535 });
+  assert.deepEqual(p.db_backup_keep.anyOf[0], { type: 'integer', minimum: 1, maximum: 1000 });
+  assert.deepEqual(p.strategy.enum, ['atomic', 'sync']);
+  assert.deepEqual(p.db_backup.enum, ['none', 'mysql', 'postgresql']);
+  assert.deepEqual(p.restart, { type: ['string', 'boolean'], enum: ['auto', 'true', 'false', true, false], description: setting('restart').action.description });
+  assert.deepEqual(p.rollback_on_failure.enum, ['true', 'false', true, false]);
+  // Environments take the same.
+  assert.deepEqual(configSchema().properties.environments.additionalProperties.properties.restart, p.restart);
+});
+
+test('registry values and ranges are what the deployment accepts; true and false as JSON booleans', () => {
+  assert.deepEqual(setting('db_backup').values, ['none', ...DB_ENGINES]);
+  const base = { host: 's1.mydevil.net', username: 'login', target: 'domains/example.com/public_nodejs', domain: 'example.com', migrate_command: 'true', db_name: 'app', db_host: 'mysql1.mydevil.net' };
+  const read = (values) => readConfig(accessor({ ...base, ...values }));
+  for (const s of SETTINGS.filter((x) => x.values)) {
+    for (const v of s.values) assert.doesNotThrow(() => read({ [s.name]: v }), `${s.name}: ${v}`);
+    assert.throws(() => read({ [s.name]: 'other' }), /MDD-1\d\d/, s.name);
+  }
+  for (const s of SETTINGS.filter((x) => x.integer)) {
+    const { minimum, maximum } = /** @type {{ minimum: number, maximum: number }} */ (s.integer);
+    const extra = s.name === 'db_backup_keep' ? { db_backup: 'mysql' } : {}; // read only with a backup
+    for (const n of [minimum, maximum, String(maximum)]) assert.doesNotThrow(() => read({ ...extra, [s.name]: n }), `${s.name}: ${n}`);
+    for (const n of [minimum - 1, maximum + 1]) assert.throws(() => read({ ...extra, [s.name]: n }), /MDD-1\d\d/, `${s.name}: ${n}`);
+  }
+  assert.equal(read({ restart: false }).restart, 'false');
+  assert.equal(read({ restart: true }).restart, 'true');
+  assert.equal(read({ rollback_on_failure: false }).rollbackOnFailure, false);
+  assert.equal(read({ keep_releases: 3 }).keep, 3);
+  // Only where true and false are values: elsewhere a boolean is still MDD-117.
+  for (const name of ['strategy', 'host', 'db_backup']) assert.throws(() => read({ [name]: true }), /MDD-117/, name);
 });
 
 test('resolveSettings: a list replaces the one below; "..." keeps it in place, on every layer', () => {

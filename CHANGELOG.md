@@ -14,6 +14,12 @@ contract. A published preset version (for example `laravel@1`) never changes, al
 
 ### Added
 
+- **Typed values in the config file**: `port`, `keep_releases` and `db_backup_keep` may be JSON numbers
+  (`"keep_releases": 3`, which the deployment already accepted and the schema now does too), and `restart` and
+  `rollback_on_failure` may be `true`/`false` as JSON booleans (until now `false` was
+  [MDD-117](docs/errors.md#mdd-117)). The schema lists the values of `strategy`, `restart`, `db_backup` and
+  `rollback_on_failure`, so editors suggest them. Strings work as before.
+
 - **`config upgrade`** renames old settings for you, in `mydevil-deploy.json` and in the CI files (GitHub and
   Forgejo workflows, `.gitlab-ci.yml`, `bitbucket-pipelines.yml`): it shows the diff and writes after a yes
   (`--yes` without a terminal, [MDD-133](docs/errors.md#mdd-133)); `--dry-run` only shows it, and `--check` ends

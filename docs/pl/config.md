@@ -15,7 +15,7 @@ tworzy; czyta go też [akcja](#w-github-actions). Kluczami są [nazwy parametró
   "prepare_command": "{npm} ci && {npm} run build",
   "environments": {
     "production": { "domain": "example.com" },
-    "staging": { "domain": "staging.example.com", "keep_releases": "1" }
+    "staging": { "domain": "staging.example.com", "keep_releases": 1 }
   }
 }
 ```
@@ -36,6 +36,10 @@ npx --yes mydevil-deploy@0.1.2 --env staging --dry-run
 - **`runtime`** przypina wersje Node.js, PHP i Pythona używane przez [placeholdery](#wersje-runtimeów-i-placeholdery).
 - **`$schema`** wskazuje edytorom [JSON Schema](https://mydevil-deploy.hebda.dev/schema/v1.json): edytor podpowiada
   wtedy klucze i opisuje każdy z nich. Schemat jest też w paczce npm (`schema/v1.json`).
+- **Liczby i `true`/`false` mogą być wartościami JSON.** `port`, `keep_releases` i `db_backup_keep` przyjmują
+  liczbę (`"keep_releases": 3`) albo tekst; `restart` i `rollback_on_failure` przyjmują `true` i `false` jako
+  wartości logiczne albo tekst. Schemat wymienia wartości `strategy`, `restart`, `db_backup` i
+  `rollback_on_failure`, więc edytor je podpowiada.
 - **Nieznany klucz to błąd**, z najbliższą nazwą jako podpowiedzią (`helth_url` → czy chodziło o `health_url`?),
   więc literówka nie wyłączy po cichu żadnego ustawienia.
 - **Stara nazwa ustawienia też jest błędem** ([MDD-122](errors.md#mdd-122)), nigdy cichym aliasem.

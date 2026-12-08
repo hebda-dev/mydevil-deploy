@@ -553,6 +553,19 @@ test('CLI config upgrade: --check and --dry-run change nothing, no terminal need
   assert.equal(again.stderr, 'Nothing to upgrade: mydevil-deploy.json, .github/workflows/deploy.yml are up to date.\n');
 });
 
+test('CLI config file: whole numbers as JSON numbers, true and false as JSON booleans where they are values', () => {
+  const d = setup();
+  const cfg = path.join(d.project, 'mydevil-deploy.json');
+  const file = { host: 's1.mydevil.net', username: 'login', domain: 'example.com', port: 2222, keep_releases: 3, restart: false, rollback_on_failure: false };
+  fs.writeFileSync(cfg, JSON.stringify(file));
+  const valid = cli(d, ['config', 'validate']);
+  assert.equal(valid.status, 0, valid.stderr);
+  const print = JSON.parse(cli(d, ['config', 'print']).stdout);
+  assert.deepEqual([print.port, print.keep_releases, print.restart, print.rollback_on_failure], [2222, 3, false, false]);
+  fs.writeFileSync(cfg, JSON.stringify({ ...file, strategy: true }));
+  assert.match(cli(d, ['config', 'validate']).stderr, /MDD-117: strategy must be a string/);
+});
+
 test('CLI config upgrade: what is left by hand gives exit code 1; a wrong --preset or option is an error', () => {
   const d = setup();
   const other = path.join(d.project, 'other.json');

@@ -19,6 +19,9 @@ function configSchema() {
     const type =
       s.type === 'boolean' ? { type: 'boolean' }
         : s.type === 'list' ? { type: 'array', items: { type: 'string' } }
+        : s.integer ? { anyOf: [{ type: 'integer', ...s.integer }, { type: 'string', pattern: '^[0-9]*$' }] }
+        : s.values?.includes('true') ? { type: ['string', 'boolean'], enum: [...s.values, true, false] }
+        : s.values ? { type: 'string', enum: [...s.values] }
         : { type: 'string' };
     settings[s.name] = { ...type, description: s.action.description };
   }

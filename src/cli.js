@@ -193,6 +193,9 @@ function mergeSettings(args) {
   return resolveArgs(args).values;
 }
 
+/** String settings whose values include "true" and "false": a config file may give them as JSON booleans. */
+const TRUE_FALSE = new Set(SETTINGS.filter((s) => s.values?.includes('true') && s.values.includes('false')).map((s) => s.name));
+
 /**
  * The str/bool/list reader that readConfig (src/deploy.js) takes, over merged settings (CLI or action).
  *
@@ -203,6 +206,8 @@ function accessor(settings, { missing = (name) => `Missing required option: --${
   /** @param {string} name @param {{ required?: boolean }} [opts] */
   const str = (name, { required = false } = {}) => {
     const v = settings[name];
+    // A number is fine for any string ("keep_releases": 3); true and false only where they are values.
+    if (typeof v === 'boolean' && TRUE_FALSE.has(name)) return String(v);
     if (v !== undefined && v !== null && typeof v !== 'string' && typeof v !== 'number') {
       throw new MddError('MDD-117', `${name} must be a string`);
     }

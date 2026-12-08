@@ -15,7 +15,7 @@ One file, `mydevil-deploy.json`, holds the settings of a project. The CLI reads 
   "prepare_command": "{npm} ci && {npm} run build",
   "environments": {
     "production": { "domain": "example.com" },
-    "staging": { "domain": "staging.example.com", "keep_releases": "1" }
+    "staging": { "domain": "staging.example.com", "keep_releases": 1 }
   }
 }
 ```
@@ -36,6 +36,10 @@ npx --yes mydevil-deploy@0.1.2 --env staging --dry-run
 - **`runtime`** pins the Node.js, PHP and Python versions used by the [placeholders](#runtime-versions-and-placeholders).
 - **`$schema`** points editors at the [JSON Schema](https://mydevil-deploy.hebda.dev/schema/v1.json): with it, an
   editor suggests the keys and explains each one. The schema also ships in the npm package (`schema/v1.json`).
+- **Numbers and `true`/`false` may be JSON values.** `port`, `keep_releases` and `db_backup_keep` take a number
+  (`"keep_releases": 3`) or a string; `restart` and `rollback_on_failure` take `true` and `false` as booleans or
+  strings. The schema lists the values of `strategy`, `restart`, `db_backup` and `rollback_on_failure`, so an
+  editor suggests them.
 - **An unknown key is an error**, with the closest name as a hint (`helth_url` → did you mean `health_url`?), so
   a typo cannot silently turn a setting off.
 - **A renamed setting is an error too** ([MDD-122](errors.md#mdd-122)), never a silent alias.

@@ -9,6 +9,10 @@ import { MddError } from './errors.js';
  * @property {string} name the action input and config file key
  * @property {'string' | 'boolean' | 'list'} type list: one item per line in the action, a repeatable CLI option,
  *   a JSON array in the config file
+ * @property {readonly string[]} [values] the only values of a string setting (the enum of the JSON Schema); when
+ *   they include "true" and "false", the config file may also give those as JSON booleans
+ * @property {{ minimum: number, maximum: number }} [integer] a whole number in this range: the config file may give
+ *   it as a JSON number or as a string
  * @property {string} [default] the value used when no layer sets it (decision M3-D3: never in action.yml, whose
  *   defaults are all empty, because the runner passes them as if the user had set them)
  * @property {boolean} [secret] never accepted from a config file or the command line
@@ -43,6 +47,7 @@ const SETTINGS = Object.freeze([
   {
     name: 'port',
     type: 'string',
+    integer: { minimum: 1, maximum: 65535 },
     default: '22',
     action: {
       required: false,
@@ -169,6 +174,7 @@ const SETTINGS = Object.freeze([
   {
     name: 'strategy',
     type: 'string',
+    values: ['atomic', 'sync'],
     default: 'atomic',
     action: {
       required: false,
@@ -185,6 +191,7 @@ const SETTINGS = Object.freeze([
   {
     name: 'keep_releases',
     type: 'string',
+    integer: { minimum: 1, maximum: 20 },
     action: {
       required: false,
       // Empty, not '2': the runner passes a default even when the input is not set, and keep_releases with
@@ -202,6 +209,7 @@ const SETTINGS = Object.freeze([
   {
     name: 'rollback_on_failure',
     type: 'string',
+    values: ['true', 'false'],
     action: {
       required: false,
       // Empty, not 'true': the deployment reads empty as true, and the CLI then needs no negated flag.
@@ -357,6 +365,7 @@ const SETTINGS = Object.freeze([
   {
     name: 'db_backup',
     type: 'string',
+    values: ['none', 'mysql', 'postgresql'],
     default: 'none',
     action: {
       required: false,
@@ -434,6 +443,7 @@ const SETTINGS = Object.freeze([
   {
     name: 'db_backup_keep',
     type: 'string',
+    integer: { minimum: 1, maximum: 1000 },
     default: '10',
     action: {
       required: false,
@@ -465,6 +475,7 @@ const SETTINGS = Object.freeze([
   {
     name: 'restart',
     type: 'string',
+    values: ['auto', 'true', 'false'],
     default: 'auto',
     action: {
       required: false,
