@@ -1,7 +1,8 @@
 # Error codes
 
 Every error the action and the CLI report starts with a code, e.g. `MDD-103: Invalid host: …`. Look the code up
-below: each entry says what went wrong and how to fix it. A code never changes its meaning.
+below: each entry says what went wrong and how to fix it. A code never changes its meaning; a later release may
+add new ones.
 
 ## Settings and validation (1xx)
 
@@ -218,6 +219,10 @@ below: each entry says what went wrong and how to fix it. A code never changes i
 ### MDD-411
 
 **The lock cannot be created next to the target.** The directory that holds target (e.g. domains/example.com) must exist on the server and take new files: check target for a typo, add the website in the DevilWEB panel first, or free some space if the account is over its quota.
+
+### MDD-412
+
+**A runtime binary is missing on the server.** Choose a runtime version the server has (mydevil-deploy check lists the known ones), or ask the support of your hosting.
 
 ## Databases (5xx)
 

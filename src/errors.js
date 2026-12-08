@@ -351,6 +351,13 @@ const CODES = Object.freeze({
       pl: 'Katalog, w którym leży target (np. domains/example.com), musi istnieć na serwerze i przyjmować nowe pliki: sprawdź, czy w target nie ma literówki, najpierw dodaj stronę w panelu DevilWEB albo zwolnij miejsce, jeśli konto przekroczyło limit.',
     },
   },
+  'MDD-412': {
+    title: { en: 'A runtime binary is missing on the server', pl: 'Na serwerze brakuje binarki runtime’u' },
+    fix: {
+      en: 'Choose a runtime version the server has (mydevil-deploy check lists the known ones), or ask the support of your hosting.',
+      pl: 'Wybierz wersję runtime’u, którą serwer ma (znane wersje pokazuje mydevil-deploy check), albo zapytaj wsparcie swojego hostingu.',
+    },
+  },
   'MDD-501': {
     title: { en: 'The database backup failed', pl: 'Kopia bazy się nie udała' },
     fix: {
