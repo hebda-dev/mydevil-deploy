@@ -16,6 +16,8 @@ const ROOT = path.join(import.meta.dirname, '..');
 const CLI = path.join(ROOT, 'bin', 'mydevil-deploy.js');
 const hasTools = ['rsync', 'ssh-keygen', 'git'].every((t) => spawnSync(t, t === 'ssh-keygen' ? ['-?'] : ['--version']).error === undefined);
 const HOST_KEY = 'ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIFakeHostKeyForTestsOnly000000000000000000';
+const BLOB_A = 'AAAAC3NzaC1lZDI1NTE5AAAAIFakeKeyAForTestsOnly00000000000000000000';
+const BLOB_B = 'AAAAC3NzaC1lZDI1NTE5AAAAIFakeKeyBForTestsOnly00000000000000000000';
 
 function setup(app = 'node', sites = [['example.com', 'nodejs']]) {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), 'init-srv-'));
@@ -32,7 +34,15 @@ function setup(app = 'node', sites = [['example.com', 'nodejs']]) {
   fs.writeFileSync(path.join(d.home, '.ssh', 'known_hosts'), `s1.mydevil.net ${HOST_KEY}\n`);
   fs.writeFileSync(path.join(d.bin, 'ssh'), `#!/bin/sh
 if [ "$1" = "-G" ]; then
-  printf 'hostname %s\\nport 22\\nuserknownhostsfile %s/.ssh/known_hosts\\n' "$3" "$HOME"
+  target="$3"; login=""
+  case "$target" in *@*) login="\${target%%@*}"; target="\${target#*@}" ;; esac
+  printf 'hostname %s\\nport 22\\nuserknownhostsfile %s/.ssh/known_hosts\\n' "$target" "$HOME"
+  # A key is pinned when init's own block names this account.
+  if [ -n "$login" ] && grep -qx "Match host $target user $login" "$HOME/.ssh/mydevil-deploy.conf" 2>/dev/null; then
+    echo 'identitiesonly yes'
+  else
+    echo 'identitiesonly no'
+  fi
   exit 0
 fi
 echo "$@" >> '${root}/ssh.log'
@@ -67,6 +77,12 @@ exit 0
 `, { mode: 0o755 });
   }
   fs.writeFileSync(path.join(d.bin, 'npm24'), '#!/bin/sh\n', { mode: 0o755 });
+  // The agent holds the keys listed in ~/agent.txt (none by default), never the developer's own agent.
+  fs.writeFileSync(path.join(d.bin, 'ssh-add'), `#!/bin/sh
+[ -s "$HOME/agent.txt" ] && exec cat "$HOME/agent.txt"
+echo 'The agent has no identities.'
+exit 1
+`, { mode: 0o755 });
   return d;
 }
 
@@ -163,9 +179,131 @@ test('init with the server: two environments on two accounts of one server, each
     // doctor at the end: every environment over its own account.
     assert.match(r.stdout, /^Checks \(doctor\):\nEnvironment production:\n/m);
     assert.match(r.stdout, /^Environment staging:\n(?:.*\n)*?\[ OK \] ssh {6}Connected to s1\.mydevil\.net as stage;/m);
+    // The two logins share a server: without a terminal ~/.ssh is not changed, and the next steps give the blocks.
+    assert.match(r.stdout, /^ {2}\d+\. So that ssh uses the right key for each account, add to ~\/\.ssh\/mydevil-deploy\.conf:\n {7}Match host s1\.mydevil\.net user login\n {9}IdentityFile ~\/\.ssh\/<key>\n {9}IdentitiesOnly yes\n {7}Match host s1\.mydevil\.net user stage\n/m);
+    assert.match(r.stdout, /^ {2}\d+\. Add this line at the top of ~\/\.ssh\/config, so ssh reads those blocks: Include ~\/\.ssh\/mydevil-deploy\.conf$/m);
+    assert.deepEqual(fs.readdirSync(path.join(d.home, '.ssh')), ['known_hosts']);
   } finally {
     fs.rmSync(d.root, { recursive: true, force: true });
   }
+});
+
+/** Runs fn with the fake tools first in PATH and the fake HOME (runProcess passes both on), then removes d. */
+async function withFakeEnv(d, fn) {
+  const saved = { PATH: process.env.PATH, HOME: process.env.HOME };
+  process.env.PATH = `${d.bin}:${process.env.PATH}`;
+  process.env.HOME = d.home;
+  try {
+    await fn();
+  } finally {
+    process.env.PATH = saved.PATH;
+    process.env.HOME = saved.HOME;
+    fs.rmSync(d.root, { recursive: true, force: true });
+  }
+}
+
+/** init in a terminal on the fake server (node, login@s1.mydevil.net, no deploy key) with these answers; what it printed. */
+async function inTerminal(d, answers, { dryRun = false } = {}) {
+  const input = new PassThrough();
+  const output = new PassThrough();
+  let text = '';
+  output.on('data', (b) => (text += b));
+  for (const a of answers) input.write(`${a}\n`);
+  await runInit({
+    input, output, cwd: d.project, file: 'mydevil-deploy.json', force: true, interactive: true, dryRun, home: d.home,
+    flags: { preset: 'node', host: 's1.mydevil.net', username: 'login', domain: 'example.com', ci: 'github', noDeployKey: true },
+    lang: 'en', version: '1.0.0', validate: () => {}, run: (cmd, args, opts = {}) => runProcess(cmd, args, opts),
+  });
+  return text;
+}
+
+/** A key pair in the fake ~/.ssh (only the public half is read). */
+function addKey(d, name, blob) {
+  fs.writeFileSync(path.join(d.home, '.ssh', name), 'private\n', { mode: 0o600 });
+  fs.writeFileSync(path.join(d.home, '.ssh', `${name}.pub`), `ssh-ed25519 ${blob} ${name}\n`);
+}
+
+test('init in a terminal: another account on the server; the chosen key reads the server and is pinned in ~/.ssh', { skip: !hasTools }, async () => {
+  const d = setup();
+  const ssh = path.join(d.home, '.ssh');
+  const original = 'Host client\n  HostName s1.mydevil.net\n  User client\n';
+  fs.writeFileSync(path.join(ssh, 'config'), original, { mode: 0o644 });
+  fs.chmodSync(path.join(ssh, 'config'), 0o644);
+  addKey(d, 'id_client', BLOB_A);
+  addKey(d, 'id_login', BLOB_B);
+  fs.writeFileSync(path.join(d.home, 'agent.txt'), `ssh-ed25519 ${BLOB_A} id_client\n`);
+  await withFakeEnv(d, async () => {
+    // Preset, environments and account: the defaults; key 2; pin it: yes; website and CI: the defaults; write: yes.
+    let text = await inTerminal(d, ['', '', '', '2', '', '', '', 'y']);
+    assert.match(text, /^Key for login@s1\.mydevil\.net$/m);
+    assert.match(text, /^ {2}There is another account on s1\.mydevil\.net \(client\): ssh offers your keys one by one/m);
+    assert.match(text, /^ {2}Keys in ~\/\.ssh \(type the number, or a path to a private key\): 1\) id_client \(ed25519, in the agent\), 2\) id_login \(ed25519\)$/m);
+    assert.match(text, /^Pin this key to the account in ~\/\.ssh\?\n {4}Match host s1\.mydevil\.net user login\n {6}IdentityFile ~\/\.ssh\/id_login\n {6}IdentitiesOnly yes\n/m);
+    assert.match(text, /^ {2}create {2}~\/\.ssh\/mydevil-deploy\.conf$/m);
+    assert.match(text, /^ {2}update {2}~\/\.ssh\/config \(one line at the top: Include ~\/\.ssh\/mydevil-deploy\.conf; a copy goes to ~\/\.ssh\/config\.before-mydevil-deploy\)$/m);
+    assert.doesNotMatch(text, /git add [^\n]*\.ssh/, '~/.ssh is not part of the project');
+    // Every connection of the read used only that key.
+    const log = fs.readFileSync(path.join(d.root, 'ssh.log'), 'utf8').trim().split('\n');
+    assert.ok(log.every((l) => l.includes(` -i ${path.join(ssh, 'id_login')} -o IdentitiesOnly=yes `)), log.join('\n'));
+
+    assert.equal(fs.readFileSync(path.join(ssh, 'mydevil-deploy.conf'), 'utf8').split('\n\n')[1], 'Match host s1.mydevil.net user login\n  IdentityFile ~/.ssh/id_login\n  IdentitiesOnly yes\n');
+    assert.equal(fs.statSync(path.join(ssh, 'mydevil-deploy.conf')).mode & 0o777, 0o600);
+    assert.equal(fs.readFileSync(path.join(ssh, 'config'), 'utf8'), `Include ~/.ssh/mydevil-deploy.conf\n${original}`);
+    assert.equal(fs.statSync(path.join(ssh, 'config')).mode & 0o777, 0o644);
+    assert.equal(fs.readFileSync(path.join(ssh, 'config.before-mydevil-deploy'), 'utf8'), original);
+    assert.equal(JSON.parse(fs.readFileSync(path.join(d.project, 'mydevil-deploy.json'), 'utf8')).host, 's1.mydevil.net', 'the server itself, for CI');
+
+    // Again: ssh pins the key now, so nothing is asked, the read needs no -i and ~/.ssh stays as it is.
+    fs.rmSync(path.join(d.root, 'ssh.log'));
+    text = await inTerminal(d, ['', '', '', '', '', 'y']);
+    assert.doesNotMatch(text, /Key for|update {2}~\/\.ssh\/config/);
+    assert.doesNotMatch(fs.readFileSync(path.join(d.root, 'ssh.log'), 'utf8'), / -i /);
+    assert.equal(fs.readFileSync(path.join(ssh, 'config'), 'utf8'), `Include ~/.ssh/mydevil-deploy.conf\n${original}`);
+    assert.deepEqual(fs.readdirSync(ssh).sort(), [
+      'config', 'config.before-mydevil-deploy', 'id_client', 'id_client.pub', 'id_login', 'id_login.pub', 'known_hosts', 'mydevil-deploy.conf',
+    ]);
+  });
+});
+
+test('init in a terminal: several keys in the agent; no leaves ~/.ssh to the user, a dry run shows it, empty keeps ssh as it is', { skip: !hasTools }, async () => {
+  const d = setup();
+  const ssh = path.join(d.home, '.ssh');
+  addKey(d, 'id_work', BLOB_A);
+  fs.writeFileSync(path.join(d.home, 'agent.txt'), `ssh-ed25519 ${BLOB_A} work\nssh-ed25519 ${BLOB_B} other\n`);
+  const untouched = ['id_work', 'id_work.pub', 'known_hosts'];
+  await withFakeEnv(d, async () => {
+    // Key 1, pin it: no.
+    let text = await inTerminal(d, ['', '', '', '1', 'n', '', '', 'y']);
+    assert.match(text, /^ {2}Keys in your ssh-agent: 2\. ssh offers them one by one/m);
+    assert.match(text, /: 1\) id_work \(ed25519, in the agent\)$/m);
+    assert.match(fs.readFileSync(path.join(d.root, 'ssh.log'), 'utf8'), / -i \S+\/id_work -o IdentitiesOnly=yes /, 'the read uses the key anyway');
+    assert.deepEqual(fs.readdirSync(ssh).sort(), untouched);
+    assert.match(text, /^ {2}\d+\. So that ssh uses the right key for each account, add to ~\/\.ssh\/mydevil-deploy\.conf:\n {7}Match host s1\.mydevil\.net user login\n {9}IdentityFile ~\/\.ssh\/id_work\n {9}IdentitiesOnly yes\n {2}\d+\. Add this line at the top of ~\/\.ssh\/config, so ssh reads those blocks: Include ~\/\.ssh\/mydevil-deploy\.conf$/m);
+
+    // A dry run shows both changes and writes neither; it does not ask about pinning.
+    text = await inTerminal(d, ['', '', '', '1', '', ''], { dryRun: true });
+    assert.match(text, /^--- ~\/\.ssh\/mydevil-deploy\.conf\n# .*\n# .*\n\nMatch host s1\.mydevil\.net user login\n {2}IdentityFile ~\/\.ssh\/id_work\n {2}IdentitiesOnly yes\n\n--- ~\/\.ssh\/config \(a line at the top\)\nInclude ~\/\.ssh\/mydevil-deploy\.conf$/m);
+    assert.deepEqual(fs.readdirSync(ssh).sort(), untouched);
+
+    // Empty: ssh chooses as before; nothing about ~/.ssh.
+    fs.rmSync(path.join(d.root, 'ssh.log'));
+    text = await inTerminal(d, ['', '', '', '', '', '', 'y']);
+    assert.doesNotMatch(fs.readFileSync(path.join(d.root, 'ssh.log'), 'utf8'), / -i /);
+    assert.doesNotMatch(text, /Pin this key|mydevil-deploy\.conf/);
+    assert.deepEqual(fs.readdirSync(ssh).sort(), untouched);
+
+    // mydevil-deploy.conf is a link (dotfiles): a yes changes nothing in ~/.ssh, ~/.ssh/config included; the next
+    // steps give the block and the line.
+    fs.writeFileSync(path.join(d.home, 'dotfiles.conf'), '');
+    fs.symlinkSync(path.join(d.home, 'dotfiles.conf'), path.join(ssh, 'mydevil-deploy.conf'));
+    fs.writeFileSync(path.join(ssh, 'config'), 'Host x\n');
+    text = await inTerminal(d, ['', '', '', '1', '', '', '', 'y']);
+    assert.doesNotMatch(text, /^ {2}(create|update) {2}~\/\.ssh/m);
+    assert.equal(fs.readFileSync(path.join(ssh, 'config'), 'utf8'), 'Host x\n');
+    assert.equal(fs.readFileSync(path.join(d.home, 'dotfiles.conf'), 'utf8'), '');
+    assert.match(text, /add to ~\/\.ssh\/mydevil-deploy\.conf:\n {7}Match host s1\.mydevil\.net user login\n/);
+    assert.match(text, /^ {2}\d+\. Add this line at the top of ~\/\.ssh\/config, so ssh reads those blocks: /m);
+  });
 });
 
 test('init with the server: Laravel gets a private .env and php_openbasedir; GitLab gets a File variable', { skip: !hasTools }, () => {

@@ -117,6 +117,25 @@ pokazuje bez loginu. Te pliki tylko czyta i nic nie wychodzi poza twój komputer
 i klucz hosta, a jego klucz wdrożeniowy trafia do `authorized_keys` jego konta. Plik zawsze zapisuje sam serwer, a
 nie alias z `~/.ssh/config`, więc CI nie potrzebuje `~/.ssh/config`.
 
+**Klucz dla każdego konta.** Przy kilku kontach MyDevil na jednym serwerze albo kilku kluczach w ssh-agent ssh
+podaje klucze po kolei, a serwer może przerwać logowanie, zanim dojdzie do właściwego. Wtedy w terminalu `init`
+pyta, którego klucza z `~/.ssh` używa konto (numer albo ścieżka; puste zostawia ssh bez zmian). Nie pyta, gdy twoja
+konfiguracja ssh już przypisuje kontu klucz (`IdentitiesOnly yes`). Odczytuje serwer tym kluczem, a po „tak”
+przypisuje go do konta w `~/.ssh/mydevil-deploy.conf` (0600):
+
+```
+Match host s1.mydevil.net user login
+  IdentityFile ~/.ssh/id_login
+  IdentitiesOnly yes
+```
+
+Dodaje też jedną linię na początku `~/.ssh/config`, `Include ~/.ssh/mydevil-deploy.conf`, i zostawia kopię tego
+pliku jako `~/.ssh/config.before-mydevil-deploy`. Twoje wpisy zostają bez zmian; żeby to cofnąć, usuń plik i tę
+linię. Blok działa, gdy ssh dostaje nazwę serwera, tak jak podaje ją `mydevil-deploy.json`; alias `Host` z
+`~/.ssh/config` zachowuje własne ustawienia. `~/.ssh/config` będący linkiem (dotfiles) zostaje bez zmian: linię
+podają następne kroki. Bez terminala `init` niczego w `~/.ssh` nie zmienia; gdy dwa konta środowisk są na jednym
+serwerze, następne kroki podają bloki do dopisania.
+
 Między pytaniami **odczytuje serwer** przez twoją konfigurację ssh (agent, `~/.ssh/config`), niczego nie
 zmieniając: klucz hosta bierze z twojego `known_hosts` (najpierw połącz się raz przez `ssh`; `init` nigdy nie
 uruchamia `ssh-keyscan`, [MDD-604](errors.md#mdd-604)), a każda strona musi istnieć na koncie i mieć typ

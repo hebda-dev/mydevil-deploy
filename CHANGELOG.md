@@ -25,6 +25,11 @@ contract. A published preset version (for example `laravel@1`) never changes, al
   with [MDD-129](docs/errors.md#mdd-129): each with its own settings and, for `doctor`, over its own account. The CI
   files are checked once, and a last line adds up the findings. With `--json`, one object per environment, each
   with `env` (also with `--env`). `init` ends with `doctor` for every environment.
+- **A key for each account in `init`**: with another account on the same server, or several keys in the ssh-agent,
+  `init` asks in a terminal which key of `~/.ssh` the account uses, reads the server with it and, after a yes, pins
+  it in `~/.ssh/mydevil-deploy.conf` (`Match host <server> user <login>`, `IdentitiesOnly yes`), with one
+  `Include` line at the top of `~/.ssh/config` and a copy of that file. Without a terminal it changes nothing in
+  `~/.ssh` and gives the blocks in the next steps.
 
 ### Changed
 

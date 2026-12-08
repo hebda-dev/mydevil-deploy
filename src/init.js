@@ -21,6 +21,7 @@ import { DEFAULT_CONFIG_FILE, readConfigFile } from './config.js';
 import { PRESETS, presetId } from './presets/index.js';
 import { detectProject, CI_PLATFORMS } from './init/detect.js';
 import { detectAccounts } from './init/accounts.js';
+import { CONF, INCLUDE_LINE, accountSsh, agentKeys, hasInclude, identityOf, keyArg, listKeys, matchBlock, sshPlan, writeSsh } from './init/keys.js';
 import { SHA_PLACEHOLDER, configObject, ciFiles, codeownersLines } from './init/files.js';
 import { releaseRef } from './init/pins.js';
 import { t } from './messages.js';
@@ -185,18 +186,19 @@ function ciArg(v) {
 
 /**
  * The read-only look at the server: the host and port ssh uses, the host key the user already trusts, a test
- * connection with the user's own ssh setup, and the websites of the account.
+ * connection with the user's own ssh setup (with only the key chosen for the account, if any), and the websites of the
+ * account.
  *
- * @param {{ host: string, username: string, run: Run, say: (s?: string) => void, lang: import('./messages.js').Lang }} o
+ * @param {{ host: string, username: string, identityFile?: string, run: Run, say: (s?: string) => void, lang: import('./messages.js').Lang }} o
  * @returns {Promise<Remote>}
  */
-async function readServer({ host, username, run, say, lang }) {
+async function readServer({ host, username, identityFile = '', run, say, lang }) {
   const conf = await sshConfig(host, run);
   const knownLine = await knownHostLine(conf, run);
   if (!knownLine) throw new MddError('MDD-604', `${conf.hostname} is not in your known_hosts`);
   say(t(lang, 'init.server.reading', { host: conf.hostname }));
   say(t(lang, 'init.server.known', { host: conf.hostname, type: knownLine.split(' ')[1] }));
-  const sshArgs = [...localSshOptions({ port: Number(conf.port) }), '-T', '--', `${username}@${host}`];
+  const sshArgs = [...localSshOptions({ port: Number(conf.port), identityFile }), '-T', '--', `${username}@${host}`];
   /** @param {string} cmd @param {string} [input] */
   const capture = (cmd, input) => run('ssh', [...sshArgs, cmd], { capture: true, input });
   const sites = parseWwwList(await capture('devil www list'));
@@ -208,8 +210,8 @@ async function readServer({ host, username, run, say, lang }) {
  * Runs init. `interactive`: ask questions (a terminal, and no --yes). `validate(file, env)` must throw when the
  * CLI would reject the settings of that environment of the file. `run` runs local programs (ssh, ssh-keygen); with
  * it and without --no-server, init reads the server and offers the server changes. `doctor(file, env)` returns the
- * text of mydevil-deploy doctor. `home` holds the ~/.ssh whose accounts are offered in the questions. Returns the paths it
- * wrote (none in a dry run).
+ * text of mydevil-deploy doctor. `home` holds the ~/.ssh whose accounts and keys are offered in the questions, and where
+ * a chosen key is pinned. Returns the paths it wrote in the project (none in a dry run).
  *
  * @param {{
  *   input: NodeJS.ReadableStream, output: NodeJS.WritableStream, cwd: string, file: string, force: boolean,
@@ -294,14 +296,22 @@ async function runInit({ input, output, cwd, file, force, interactive, dryRun, f
       if (missing.length > 0) throw new MddError('MDD-603', `init without questions needs: ${missing.join(', ')}`);
     }
 
-    // 2. Per environment: the account, its server (read only, once per account) and the website.
+    // 2. Per environment: the account, its key, its server (read only, once per account) and the website.
+    /** @type {Map<string, string>} the private key chosen for each account; '' leaves the choice to ssh */
+    const chosenKeys = new Map();
+    /** @type {import('./init/keys.js').Pin[]} keys to pin in ~/.ssh/mydevil-deploy.conf, after the last yes */
+    const pins = [];
+    /** @type {import('./init/keys.js').Pin[]} blocks the next steps give to add by hand */
+    const manualPins = [];
     /** @type {Map<string, Promise<Remote>>} */
     const remotes = new Map();
     /** @param {Account} a @returns {Promise<Remote | null>} */
     const remoteOf = async (a) => {
       if (!useServer) return null;
       const key = `${a.username}@${a.host}`;
-      if (!remotes.has(key)) remotes.set(key, readServer({ host: a.host, username: a.username, run: /** @type {Run} */ (run), say, lang }));
+      if (!remotes.has(key)) {
+        remotes.set(key, readServer({ host: a.host, username: a.username, identityFile: chosenKeys.get(key), run: /** @type {Run} */ (run), say, lang }));
+      }
       return /** @type {Promise<Remote>} */ (remotes.get(key));
     };
     /** A domain must be a website of the account, of the preset's type. @param {Remote | null} remote */
@@ -334,6 +344,49 @@ async function runInit({ input, output, cwd, file, force, interactive, dryRun, f
         const a = /^\d+$/.test(v) ? found.accounts[Number(v) - 1] : undefined;
         return a ? { username: a.username, host: a.host } : serverArg(v);
       };
+      /** @type {{ username: string, hostname: string }[]} the accounts chosen so far, on their servers */
+      const chosen = [];
+      // Which key ssh uses for an account: asked when ssh may offer the wrong keys first (another account on the
+      // server, or several keys in the agent) and nothing pins one yet. Once per account; the read uses the key.
+      /** @param {Account} a */
+      const chooseKey = async (a) => {
+        const id = `${a.username}@${a.host}`;
+        if (!run || chosenKeys.has(id)) return;
+        chosenKeys.set(id, '');
+        let ssh;
+        try {
+          ssh = await accountSsh({ host: a.host, username: a.username, run });
+        } catch {
+          return; // ssh -G failed: the read says why
+        }
+        const others = [...found.accounts, ...chosen].filter((x) => x.hostname === ssh.hostname && x.username !== a.username);
+        chosen.push({ username: a.username, hostname: ssh.hostname });
+        if (ssh.pinned || !ssh.hostname) return;
+        const agent = await agentKeys(run);
+        const reason = others.length > 0
+          ? t(lang, 'init.q.key.server', { server: ssh.hostname, accounts: [...new Set(others.map((x) => x.username))].join(', ') })
+          : agent.length > 1 ? t(lang, 'init.q.key.agent', { count: agent.length }) : '';
+        const keys = reason ? listKeys(home, agent) : [];
+        if (keys.length === 0) return;
+        const file = await p.ask({
+          title: t(lang, 'init.q.key', { account: `${a.username}@${ssh.hostname}` }),
+          help: [
+            reason,
+            t(lang, 'init.q.key.list', { list: keys.map((k, i) => `${i + 1}) ${k.name} (${k.type.replace(/^ssh-/, '')}${k.agent ? t(lang, 'init.q.key.in_agent') : ''})`).join(', ') }),
+            t(lang, 'init.q.key.help'),
+          ],
+          check: (v) => keyArg(v, keys, home),
+        });
+        if (!file) return;
+        chosenKeys.set(id, file);
+        const pin = { hostname: ssh.hostname, username: a.username, identity: identityOf(file, home) };
+        const write = dryRun || await p.yesNo({
+          title: t(lang, 'init.q.key.write'),
+          help: [...matchBlock(pin).map((l) => `  ${l}`), t(lang, 'init.q.key.write.help', { conf: `~/.ssh/${CONF}`, include: INCLUDE_LINE })],
+          def: true,
+        });
+        (write ? pins : manualPins).push(pin);
+      };
       /** @type {Account | undefined} */
       let previous;
       for (const name of names) {
@@ -345,6 +398,7 @@ async function runInit({ input, output, cwd, file, force, interactive, dryRun, f
         const account = await p.ask({
           title: t(lang, 'init.q.account', { env: name }), help: accountHelp, def: def ? `${def.username}@${def.host}` : '', check: checkAccount,
         });
+        await chooseKey(account);
         const remote = await remoteOf(account);
         const domain = await p.ask({ title: t(lang, 'init.q.domain', { env: name }), help: [t(lang, 'init.q.domain.help')], def: domainOf(name), check: checkDomain(remote) });
         envs.push({ name, domain, account, remote });
@@ -358,6 +412,15 @@ async function runInit({ input, output, cwd, file, force, interactive, dryRun, f
         envs.push({ name, domain: checkDomain(remote)(domainOf(name)), account, remote });
       }
       ci = defaults.ci;
+      // Nothing is asked and ~/.ssh is not changed: accounts of these environments that share a server get the block
+      // to add by hand, unless ssh pins a key for them already.
+      const server = (/** @type {Env} */ e) => (e.remote?.hostname ?? e.account.host).toLowerCase();
+      const accounts = [...new Map(envs.map((e) => [`${e.account.username}@${server(e)}`, e])).values()];
+      for (const e of accounts) {
+        if (!accounts.some((o) => server(o) === server(e) && o.account.username !== e.account.username)) continue;
+        if (run && (await accountSsh({ host: e.account.host, username: e.account.username, run }).catch(() => null))?.pinned) continue;
+        manualPins.push({ hostname: server(e), username: e.account.username, identity: `~/.ssh/${t(lang, 'init.key.placeholder')}` });
+      }
     }
     if (flags.keyFile && envs.length > 1) throw new MddError('MDD-602', '--key-file works with one environment; run init once per environment');
 
@@ -471,9 +534,24 @@ async function runInit({ input, output, cwd, file, force, interactive, dryRun, f
       }
     }
 
+    // ~/.ssh: the keys pinned to accounts, written with the other files after the last yes.
+    const sshFound = pins.length > 0 ? sshPlan({ home, pins }) : null;
+    // mydevil-deploy.conf is a link (or not a file): all of it is left to the user, the Include line too.
+    const ssh = sshFound?.conf ? sshFound : null;
+    if (sshFound && !ssh) manualPins.push(...pins);
+    /** @param {string} f */
+    const tilde = (f) => `~/${path.relative(home, f).split(path.sep).join('/')}`;
+    const sshFiles = [
+      ...(ssh?.conf ? [t(lang, /** @type {any} */ (`init.file.${ssh.conf.mode}`), { file: `~/.ssh/${CONF}` })] : []),
+      ...(ssh?.include ? [ssh.include.backup
+        ? t(lang, 'init.file.include', { line: INCLUDE_LINE, backup: tilde(ssh.include.backup) })
+        : t(lang, 'init.file.include.new', { line: INCLUDE_LINE })] : []),
+    ];
+
     say();
     say(t(lang, 'init.files'));
     for (const f of plan) say(t(lang, /** @type {any} */ (`init.file.${f.mode}`), { file: f.path }));
+    for (const line of sshFiles) say(line);
     if (changes.length > 0) {
       say(t(lang, 'init.changes'));
       for (const c of changes) say(c.label);
@@ -484,6 +562,16 @@ async function runInit({ input, output, cwd, file, force, interactive, dryRun, f
         say();
         say(`--- ${f.path}`);
         say(f.content.trimEnd());
+      }
+      if (ssh?.conf) {
+        say();
+        say(`--- ~/.ssh/${CONF}`);
+        say(ssh.conf.content.trimEnd());
+      }
+      if (ssh?.include) {
+        say();
+        say(`--- ~/.ssh/config (${t(lang, 'init.dry_run.include')})`);
+        say(INCLUDE_LINE);
       }
       say();
       say(t(lang, 'init.dry_run'));
@@ -506,6 +594,18 @@ async function runInit({ input, output, cwd, file, force, interactive, dryRun, f
       }
       written.push(f.path);
     }
+    let pinned = false;
+    if (ssh) {
+      try {
+        writeSsh(ssh);
+        pinned = true;
+      } catch (err) {
+        say(`! ${t(lang, 'init.ssh.failed', { error: detailOf(err) })}`);
+        manualPins.push(...pins);
+      }
+    }
+    // The blocks work only with the Include line: when init did not add it (a link, a failure, blocks left to the user).
+    const includeByHand = (pinned || manualPins.length > 0) && !hasInclude(home);
     let failed = 0;
     if (changes.length > 0) say();
     for (const c of changes) {
@@ -529,6 +629,10 @@ async function runInit({ input, output, cwd, file, force, interactive, dryRun, f
       ...(doctor && envs[0].remote ? [] : [t(lang, 'init.next.doctor', { file: rel, env })]),
       ...adopt.map((a) => t(lang, 'init.next.adopt', { env: a.env, target: a.target, entries: a.entries, file: rel })),
       ...openbasedir.map((o) => t(lang, 'init.next.openbasedir', o)),
+      ...(manualPins.length > 0 ? [t(lang, 'init.next.pin', {
+        conf: `~/.ssh/${CONF}`, blocks: manualPins.flatMap((x) => matchBlock(x)).map((l) => `\n       ${l}`).join(''),
+      })] : []),
+      ...(includeByHand ? [t(lang, 'init.next.include', { line: INCLUDE_LINE })] : []),
       ...(written.length ? [t(lang, 'init.next.commit', { files: written.join(' ') })] : []),
     ];
     if (doctor && envs[0].remote) {

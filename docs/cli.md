@@ -116,6 +116,25 @@ environments goes to the top level of the file. When the accounts differ, each e
 `username` and host key, and its deploy key goes to the `authorized_keys` of its own account. The file always
 holds the server itself, not a `~/.ssh/config` alias, so CI needs no `~/.ssh/config`.
 
+**A key for each account.** With several MyDevil accounts on one server, or several keys in your ssh-agent, ssh
+offers the keys one by one, and the server may end the login before it reaches the right one. Then, in a terminal,
+`init` asks which key of `~/.ssh` the account uses (a number or a path; empty leaves ssh as it is). It does not ask
+when your ssh setup already pins a key for the account (`IdentitiesOnly yes`). It reads the server with that key
+and, after a yes, pins it to the account in `~/.ssh/mydevil-deploy.conf` (0600):
+
+```
+Match host s1.mydevil.net user login
+  IdentityFile ~/.ssh/id_login
+  IdentitiesOnly yes
+```
+
+It also adds one line at the top of `~/.ssh/config`, `Include ~/.ssh/mydevil-deploy.conf`, and keeps a copy of the
+file as `~/.ssh/config.before-mydevil-deploy`. Your own entries stay as they are; to undo, remove the file and the
+line. The block applies when ssh gets the server's name, as `mydevil-deploy.json` gives it; a `Host` alias of
+`~/.ssh/config` keeps its own settings. A `~/.ssh/config` that is a link (dotfiles) is not changed: the next steps
+give the line. Without a terminal `init` changes nothing in `~/.ssh`; when two accounts of the environments share a
+server, the next steps give the blocks to add.
+
 Between the questions it **reads the server** over your own ssh setup (agent, `~/.ssh/config`), changing
 nothing: the host key comes from your `known_hosts` (connect once with `ssh` first; `init` never runs
 `ssh-keyscan`, [MDD-604](errors.md#mdd-604)), and each website must exist on the account with the preset's

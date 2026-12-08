@@ -127,6 +127,30 @@ const MESSAGES = Object.freeze({
     en: 'Servers in your known_hosts or ~/.ssh/config, without a login: {list}',
     pl: 'Serwery z twojego known_hosts albo ~/.ssh/config, bez loginu: {list}',
   },
+  'init.q.key': { en: 'Key for {account}', pl: 'Klucz dla {account}' },
+  'init.q.key.server': {
+    en: 'There is another account on {server} ({accounts}): ssh offers your keys one by one, and the server may end the login before it reaches the right one.',
+    pl: 'Na {server} jest też inne konto ({accounts}): ssh podaje klucze po kolei, a serwer może przerwać logowanie, zanim dojdzie do właściwego.',
+  },
+  'init.q.key.agent': {
+    en: 'Keys in your ssh-agent: {count}. ssh offers them one by one, and the server may end the login before it reaches the right one.',
+    pl: 'Kluczy w ssh-agent: {count}. ssh podaje je po kolei, a serwer może przerwać logowanie, zanim dojdzie do właściwego.',
+  },
+  'init.q.key.list': {
+    en: 'Keys in ~/.ssh (type the number, or a path to a private key): {list}',
+    pl: 'Klucze w ~/.ssh (wpisz numer albo ścieżkę klucza prywatnego): {list}',
+  },
+  'init.q.key.in_agent': { en: ', in the agent', pl: ', w agencie' },
+  'init.q.key.help': {
+    en: 'Only this key is used for the account (IdentitiesOnly). Empty: ssh chooses as it does now.',
+    pl: 'Dla tego konta będzie używany tylko ten klucz (IdentitiesOnly). Puste: ssh wybiera tak jak dotąd.',
+  },
+  'init.q.key.write': { en: 'Pin this key to the account in ~/.ssh?', pl: 'Przypisać ten klucz do konta w ~/.ssh?' },
+  'init.q.key.write.help': {
+    en: 'Adds this block to {conf} and the line "{include}" at the top of ~/.ssh/config (a copy of it is kept), with the other files; your own entries stay as they are. Then deployments from this computer use the key. No: init reads the server with the key anyway, and the next steps give the block.',
+    pl: 'Dopisuje ten blok do {conf} i linię „{include}” na początku ~/.ssh/config (zostaje jego kopia), razem z innymi plikami; twoje wpisy zostają bez zmian. Wtedy deploye z tego komputera używają tego klucza. Nie: init i tak odczyta serwer tym kluczem, a następne kroki podadzą blok.',
+  },
+  'init.key.placeholder': { en: '<key>', pl: '<klucz>' },
   'init.q.envs': { en: 'Environments', pl: 'Środowiska' },
   'init.q.envs.help': {
     en: 'Comma-separated, e.g. production, staging. The first deploys on every push to {branch}, the others by hand.',
@@ -142,6 +166,16 @@ const MESSAGES = Object.freeze({
   'init.file.update': { en: '  update  {file} (other settings are kept)', pl: '  zaktualizuj {file} (pozostałe ustawienia zostają)' },
   'init.file.keep': { en: '  keep    {file} (exists; --force replaces it)', pl: '  zostaw      {file} (istnieje; --force go zastąpi)' },
   'init.file.append': { en: '  append  {file}', pl: '  dopisz      {file}' },
+  'init.file.include': {
+    en: '  update  ~/.ssh/config (one line at the top: {line}; a copy goes to {backup})',
+    pl: '  zaktualizuj ~/.ssh/config (jedna linia na początku: {line}; kopia trafia do {backup})',
+  },
+  'init.file.include.new': { en: '  create  ~/.ssh/config ({line})', pl: '  utwórz      ~/.ssh/config ({line})' },
+  'init.dry_run.include': { en: 'a line at the top', pl: 'linia na początku' },
+  'init.ssh.failed': {
+    en: '~/.ssh was not changed fully ({error}): the next steps give what to add.',
+    pl: '~/.ssh nie zostało w pełni zmienione ({error}): następne kroki podają, co dopisać.',
+  },
   'init.unverified': {
     en: '{file} is not yet verified in CI on this platform: check its first run.',
     pl: '{file} nie jest jeszcze sprawdzony w CI tej platformy: obejrzyj jego pierwsze uruchomienie.',
@@ -195,6 +229,14 @@ const MESSAGES = Object.freeze({
   'init.next.adopt': {
     en: 'The first deployment of {env} needs adopt once: {target} has files this tool did not deploy ({entries}; a new website holds MyDevil\'s default page). Add "adopt": true to environments.{env} in {file} (a copy stays in {target}.pre-mydevil-deploy) and remove it after that deployment.',
     pl: 'Pierwszy deploy {env} wymaga jednorazowo adopt: {target} zawiera pliki, których nie wdrożył mydevil-deploy ({entries}; nowa strona ma domyślną stronę MyDevil). Dopisz "adopt": true do environments.{env} w {file} (kopia zostanie w {target}.pre-mydevil-deploy) i usuń je po tym deployu.',
+  },
+  'init.next.pin': {
+    en: 'So that ssh uses the right key for each account, add to {conf}:{blocks}',
+    pl: 'Żeby ssh używał właściwego klucza dla każdego konta, dopisz do {conf}:{blocks}',
+  },
+  'init.next.include': {
+    en: 'Add this line at the top of ~/.ssh/config, so ssh reads those blocks: {line}',
+    pl: 'Dopisz tę linię na początku ~/.ssh/config, żeby ssh czytał te bloki: {line}',
   },
   'init.next.commit': { en: 'Commit and push: git add {files} && git commit -m "Deploy with mydevil-deploy" && git push', pl: 'Zatwierdź i wypchnij: git add {files} && git commit -m "Deploy with mydevil-deploy" && git push' },
   'init.server.reading': { en: 'Reading {host} (read only)…', pl: 'Odczyt {host} (tylko do odczytu)…' },
