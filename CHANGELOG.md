@@ -75,6 +75,15 @@ contract. A published preset version (for example `laravel@1`) never changes, al
   marked pending (`.mydevil-deploy/pending`) until the swap makes it live; pending releases are not listed, never
   picked, and removed by the next deployment. Releases from earlier versions are unaffected.
 
+- **A deployment cancelled while it takes the lock no longer leaves it behind.** Cancelling the job after the
+  server took the lock but before the answer came back left `<target>.lock`, and the next deployment stopped with
+  [MDD-406](docs/errors.md#mdd-406) until `unlock --force`. The release on cancellation now covers that moment.
+
+- **A lock whose owner file cannot be written is removed again.** When `owner.txt` could not be written (a full
+  quota), the deployment still went ahead with a lock that its own release could never remove. Now the lock is
+  only taken once `owner.txt` holds the deployment's token; otherwise the deployment stops with
+  [MDD-411](docs/errors.md#mdd-411) and leaves no lock.
+
 ## [0.1.2] - 2026-12-04
 
 ### Added

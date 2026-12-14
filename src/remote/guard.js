@@ -32,7 +32,10 @@ function guardPaths(/** @type {string} */ live) {
 
 /**
  * Takes the lock: `mkdir` is atomic, so of two deployments only one succeeds. Prints one of:
- * - "ACQUIRED";
+ * - "ACQUIRED", only once owner.txt is written (else the release, which checks the token there, could never
+ *   remove the lock); when the write fails (a full quota), the lock is removed again and the answer is "NOLOCK".
+ *   Not checked by reading owner.txt back: between the write and such a check, a release on cancellation may
+ *   remove the lock and another deployment take a new one, which the removal would then hit;
  * - "LOCKED", followed by the owner file of the deployment that holds it (if it has one);
  * - "NODIR" when the directory of the target does not exist, so no lock can be made there;
  * - "NOLOCK <mkdir's error>" when it exists but the lock still cannot be made (no write permission, a full quota).
@@ -48,7 +51,8 @@ function lockAcquireScript({ live, token, owner, since }) {
   safeText(since, 'lock time');
   return remoteSh(
     `if e=$(mkdir ${lock} 2>&1); then ` +
-      `printf "%s\\n" "token=${token}" "owner=${owner}" "since=${since}" > ${lock}/owner.txt; echo ACQUIRED; ` +
+      `if printf "%s\\n" "token=${token}" "owner=${owner}" "since=${since}" > ${lock}/owner.txt; then echo ACQUIRED; ` +
+      `else rm -rf ${lock}; echo "NOLOCK cannot write ${lock}/owner.txt"; fi; ` +
       `elif test -d ${lock}; then echo LOCKED; cat ${lock}/owner.txt 2>/dev/null || true; ` +
       `elif test -d ${parent}; then echo "NOLOCK $e"; else echo NODIR; fi`,
   );

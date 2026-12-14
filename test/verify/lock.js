@@ -22,15 +22,18 @@ import { lockAcquireScript, lockReleaseScript, lockForceReleaseScript, lockStatu
 const SCENARIOS = {
   // One deployment; every fault at every step. Shortest traces for `free`.
   single: { actors: ['deploy'], faults: 1 },
-  // Two deployments of the same target, in every order; one fault in either.
-  pair: { actors: ['deploy', 'deploy'], faults: 1 },
+  // Two deployments of the same target, in every order; no faults.
+  pair: { actors: ['deploy', 'deploy'], faults: 0 },
   // Two deployments and `mydevil-deploy unlock --force`, in every order; no faults.
   unlock: { actors: ['deploy', 'deploy', 'unlock'], faults: 0 },
+  // Two deployments with one fault in either: about 35 minutes, so only when asked for (--scenario pair-faults).
+  'pair-faults': { actors: ['deploy', 'deploy'], faults: 1 },
 };
+const DEFAULT_SCENARIOS = ['single', 'pair', 'unlock'];
 
 const { values: opts } = parseArgs({
   options: {
-    scenario: { type: 'string', default: Object.keys(SCENARIOS).join(',') },
+    scenario: { type: 'string', default: DEFAULT_SCENARIOS.join(',') },
     // Which properties to check (all by default): exclusive, own, free.
     only: { type: 'string', default: 'exclusive,own,free' },
     // Faults per run (cancel, lost connection, failed call, failed write); overrides the scenario's.
@@ -237,7 +240,7 @@ class Run {
     let n = 0;
     for (const kind of this.scn.actors) {
       const name = kind === 'deploy' ? `D${++n}` : 'U';
-      const actor = { name, kind, call: null, done: false, cancelled: false, dropped: false, connFault: false, lockRelease: null, result: '', hist: /** @type {string[]} */ ([]) };
+      const actor = { name, kind, call: null, done: false, cancelled: false, dropped: false, connFault: false, lockRelease: null, holds: false, result: '', hist: /** @type {string[]} */ ([]) };
       this.actors.push(actor);
       const cfg = config();
       const io = this.io(actor);
@@ -287,6 +290,8 @@ class Run {
     const call = { actor, script, name: describeScript(script), capture, resolve, reject, shell: /** @type {Shell | null} */ (null), atomic: !isLockScript(script) };
     actor.call = call;
     this.notes.push(`${actor.name} sends: ${call.name}`);
+    // deploy() sets lockToken = null before it sends the release: from here on it no longer works under the lock.
+    if (call.name === 'release the lock') actor.holds = false;
     const token = /token=([0-9a-f]+)/.exec(script)?.[1];
     if (token && call.name === 'take the lock') this.tokens.set(token, actor.name);
     if (call.atomic && !['upload (rsync)', 'write the release marker'].includes(call.name)) {
@@ -319,12 +324,13 @@ class Run {
       const victim = this.lock?.creator ?? '?';
       this.notes.push(`(this removes the lock that ${victim} created)`);
       if (sh.kind === 'unlock --force') this.evicted.add(victim);
-      else if (sh.kind === 'release the lock' && victim !== sh.owner && CHECK.has('own') && !this.violation) {
-        this.violation = `own: ${who}'s lock release removed the lock that ${victim} created (its owner.txt: ${sh.ownerBefore})`;
+      else if (['release the lock', 'take the lock'].includes(sh.kind) && victim !== sh.owner && CHECK.has('own') && !this.violation) {
+        // take the lock removes the lock again when it cannot write owner.txt: held to the same rule.
+        this.violation = `own: ${who}'s ${sh.kind === 'take the lock' ? 'lock acquire' : 'lock release'} removed the lock that ${victim} created (its owner.txt: ${sh.ownerBefore})`;
         // Two different findings: the token check passed on this very lock (its owner.txt held the remover's token),
         // or the lock changed between the check and rm -rf.
         this.violationTag = sh.ownerBefore === `token of ${sh.owner}` ? 'own token in the removed lock' : 'lock replaced after the check';
-      } else if (sh.kind !== 'release the lock') this.modelError = `lock removed by ${who}'s ${sh.kind}`;
+      } else if (!['release the lock', 'take the lock'].includes(sh.kind)) this.modelError = `lock removed by ${who}'s ${sh.kind}`;
       this.lock = null;
     } else if (before && after && before.ino !== after.ino) {
       this.modelError = `the lock was replaced within one step of ${who}'s ${sh.kind}`;
@@ -390,6 +396,8 @@ class Run {
       this.inc();
       a.call = null;
       const first = c.shell.stdout.split('\n')[0];
+      // What deploy() goes by: the answer ACQUIRED (its lockToken then stays set).
+      if (c.name === 'take the lock' && first === 'ACQUIRED' && c.shell.code === 0) a.holds = true;
       this.notes.push(`${a.name} reads the answer to ${c.name}: ${first ? `"${first}"` : 'nothing'}`);
       if (c.shell.code !== 0) c.reject(new Error(`remote command failed (${c.shell.code})`));
       else c.resolve(c.capture ? c.shell.stdout : '');
@@ -579,7 +587,7 @@ class Run {
   }
 
   holders() {
-    return this.actors.filter((a) => a.kind === 'deploy' && a.lockRelease && !a.done && !a.dropped && !this.evicted.has(a.name)).map((a) => a.name);
+    return this.actors.filter((a) => a.kind === 'deploy' && a.holds && !a.done && !a.dropped && !this.evicted.has(a.name)).map((a) => a.name);
   }
 
   check() {
@@ -589,7 +597,7 @@ class Run {
     if (terminal && this.actors.some((a) => !a.done)) this.modelError = `no move left, but ${this.actors.filter((a) => !a.done).map((a) => a.name).join(', ')} not done`;
     const holders = this.holders();
     if (CHECK.has('exclusive') && holders.length > 1) {
-      this.violation = `exclusive: ${holders.join(' and ')} both hold the lock (io.lock set, still running)`;
+      this.violation = `exclusive: ${holders.join(' and ')} both hold the lock (read ACQUIRED, release not sent yet)`;
     }
     if (CHECK.has('free') && !this.violation && terminal && this.lock) {
       const creator = this.actors.find((a) => a.name === this.lock?.creator);
@@ -605,7 +613,7 @@ class Run {
 
   summary() {
     const lock = this.lock ? `held by ${this.lock.creator}'s directory, owner.txt: ${this.ownerFile()}` : 'free';
-    const states = this.actors.filter((a) => a.kind !== 'handler').map((a) => `${a.name} ${a.done ? a.result : a.lockRelease ? 'running, holds the lock' : 'running'}`);
+    const states = this.actors.filter((a) => a.kind !== 'handler').map((a) => `${a.name} ${a.done ? a.result : a.holds ? 'running, holds the lock' : 'running'}`);
     return `lock ${lock}; ${states.join('; ')}${this.evicted.size ? `; unlock --force removed the lock of ${[...this.evicted].join(', ')}` : ''}`;
   }
 

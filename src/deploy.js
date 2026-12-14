@@ -205,6 +205,10 @@ async function deploy({ cfg, sourceDir, baseDir, sshOpts, io, meta = {}, rollbac
     if (!lockToken) return;
     const token = lockToken;
     lockToken = null;
+    // Cleared before the release is sent, not after: a release on cancellation running beside this one could
+    // remove the lock between this one's token check and its rm -rf, and this rm -rf would then remove the lock
+    // another deployment takes meanwhile (test/verify/lock.js). A cancellation before this release reaches the
+    // server leaves the lock behind instead, which fails closed (unlock --force).
     io.lock?.(null);
     await ssh(lockReleaseScript({ live: live(), token }));
   };
@@ -253,9 +257,19 @@ async function deploy({ cfg, sourceDir, baseDir, sshOpts, io, meta = {}, rollbac
       }
     } else {
       const token = randomToken();
+      // Held from before the acquire is sent: a cancellation, or an answer that never comes, while the script runs
+      // on the server must still release the lock it may have taken. A release whose token does not hold the lock
+      // removes nothing.
+      lockToken = token;
+      io.lock?.(['ssh', [...sshOpts, '-T', '--', remote, lockReleaseScript({ live: live(), token })]]);
       const answer = await sshCapture(
         lockAcquireScript({ live: live(), token, owner: safe(meta.owner || 'unknown'), since: now.toISOString() }),
       );
+      if (!answer.startsWith('ACQUIRED')) {
+        // The script ran and did not take the lock: nothing to release.
+        lockToken = null;
+        io.lock?.(null);
+      }
       if (answer.startsWith('NODIR')) throw new MddError('MDD-411', noLock(`${parent} does not exist on the server. Check target.`));
       if (answer.startsWith('NOLOCK')) {
         // mkdir's own message (e.g. "Disc quota exceeded"): one line, shortened, never more of the output.
@@ -265,8 +279,6 @@ async function deploy({ cfg, sourceDir, baseDir, sshOpts, io, meta = {}, rollbac
       if (!answer.startsWith('ACQUIRED')) {
         throw new MddError('MDD-406', `Another deployment holds the lock ${live()}.lock (${lockOwner(answer.split('\n'))}). If it is gone, remove the lock with "mydevil-deploy unlock --force".`);
       }
-      lockToken = token;
-      io.lock?.(['ssh', [...sshOpts, '-T', '--', remote, lockReleaseScript({ live: live(), token })]]);
       io.info(`Lock taken: ${live()}.lock`);
     }
     if (atomic && !rollback) {
