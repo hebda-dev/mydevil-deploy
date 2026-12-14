@@ -139,7 +139,7 @@ Fixed:
   "lockAcquireScript: ACQUIRED only once owner.txt is written…" in `test/lib.test.js`. A first version also read
   the token back with `grep` and removed the lock when it was missing; this check showed that the removal could then
   hit another deployment's lock after a cancel (`own` in `pair`), so it relies on `printf`'s exit status (1 on a
-  failed write in dash and bash; FreeBSD 14 `sh` not yet confirmed on the server).
+  failed write in dash and bash, 2 in FreeBSD 14 `sh`, which the maintainer checked on the server against `/dev/full`).
 
 Answers to the questions this check was built for, within its bounds:
 
