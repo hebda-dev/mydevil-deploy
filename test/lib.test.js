@@ -11,6 +11,7 @@ import * as rsync from '../src/rsync.js';
 import * as remoteSh from '../src/remote/sh.js';
 import * as atomic from '../src/remote/atomic.js';
 import * as db from '../src/remote/db.js';
+import * as guard from '../src/remote/guard.js';
 
 // The building blocks of the action and the CLI, tested together (they lived in src/lib.js until M0).
 const lib = { ...workflow, ...validate, ...ssh, ...rsync, ...remoteSh, ...atomic, ...db };
@@ -278,6 +279,26 @@ test('releasesPrepareScript: removes unfinished releases and the oldest beyond k
     const first = runRemote(lib.releasesPrepareScript({ releases: 'site/new.releases', next: 'site/new.releases/x', keep: 3 }), dir);
     assert.equal(first.status, 0, first.stderr);
     assert.deepEqual(fs.readdirSync(path.join(dir, 'site', 'new.releases')), ['x']);
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test('lockAcquireScript: ACQUIRED only once owner.txt is written; a failed write removes the lock again', () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'lock-'));
+  try {
+    fs.mkdirSync(path.join(dir, 'site'));
+    const script = guard.lockAcquireScript({ live: 'site/www', token: '0123abcd', owner: 'me', since: '2026-12-01T10:00:00.000Z' });
+    const body = /^sh -c '([^']*)'$/.exec(script)?.[1] ?? '';
+    const lock = path.join(dir, 'site', 'www.lock');
+    // A full quota (found by test/verify/lock.js): a lock whose owner.txt lacks the token could never be released
+    // by its own deployment. printf fails as dash and bash do when the write fails (printf … > /dev/full).
+    const r = runRemote(`printf() { return 1; }\n${body}`, dir);
+    assert.match(r.stdout, /^NOLOCK cannot write site\/www\.lock\/owner\.txt$/m);
+    assert.ok(!fs.existsSync(lock), 'the lock is removed again');
+    const ok = runRemote(script, dir);
+    assert.equal(ok.stdout, 'ACQUIRED\n');
+    assert.match(fs.readFileSync(path.join(lock, 'owner.txt'), 'utf8'), /^token=0123abcd$/m);
   } finally {
     fs.rmSync(dir, { recursive: true, force: true });
   }

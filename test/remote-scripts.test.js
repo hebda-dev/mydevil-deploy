@@ -60,6 +60,7 @@ function scripts() {
     out[`lock-force-release-${name}`] = lockForceReleaseScript({ live });
     out[`lock-status-${name}`] = lockStatusScript({ live });
     out[`marker-${name}`] = markerScript({ dir: paths.next, release: { id: '20261201-100000-ab12', strategy: 'atomic', commit: 'abc123' } });
+    out[`marker-pending-${name}`] = markerScript({ dir: paths.next, release: { id: '20261201-100000-ab12' }, pending: true });
     out[`adoption-check-${name}`] = adoptionCheckScript({ live });
     out[`adopt-${name}`] = adoptScript({ live });
     out[`doctor-size-${name}`] = sizeScript({ dir: live });
@@ -99,7 +100,7 @@ test.after(() => fs.rmSync(dir, { recursive: true, force: true }));
 const have = (cmd) => spawnSync(cmd, ['--version'], { stdio: 'ignore' }).error === undefined;
 
 test('remote scripts: generated for every configuration', () => {
-  assert.equal(files.length, 41);
+  assert.equal(files.length, 43);
 });
 
 test('remote scripts: valid POSIX sh syntax (dash -n)', (t) => {

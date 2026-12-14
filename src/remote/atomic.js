@@ -128,8 +128,9 @@ function validatePreserve(paths) {
 }
 
 /**
- * Prepares the directory of the new release. Releases without a marker are leftovers of deployments that
- * failed before activation and are removed. Then releases are removed until `keep - 1` remain: those marked
+ * Prepares the directory of the new release. Releases without a marker, or still marked pending (the swap that
+ * would have made them live never happened), are leftovers of deployments that failed before activation and are
+ * removed. Then releases are removed until `keep - 1` remain: those marked
  * failed first (decision M2-D8), then the oldest, so after the swap (which adds the release that was live)
  * there are `keep`, and the server never holds more than `keep + 1` copies of the site (decision M2-D3; ids
  * sort by time).
@@ -143,7 +144,8 @@ function releasesPrepareScript({ releases, next, keep }) {
   if (!Number.isInteger(keep) || keep < 1 || keep > 20) throw new MddError('MDD-902', `Invalid keep_releases: ${keep}`);
   return remoteSh(
     `set -e; mkdir -p ${releases}; ` +
-      `for d in ${releases}/*; do if test -d "$d"; then if test -f "$d/.mydevil-deploy/release.json"; then :; else rm -rf "$d"; fi; fi; done; ` +
+      `for d in ${releases}/*; do if test -d "$d"; then if test -f "$d/.mydevil-deploy/pending"; then rm -rf "$d"; ` +
+        `elif test -f "$d/.mydevil-deploy/release.json"; then :; else rm -rf "$d"; fi; fi; done; ` +
       `x=$(( $(ls -1 ${releases} | wc -l) - ${keep - 1} )); ` +
       `if test "$x" -gt 0; then { ` +
       `for d in ${releases}/*; do if test -f "$d/.mydevil-deploy/failed"; then echo "\${d##*/}"; fi; done | LC_ALL=C sort; ` +
@@ -258,7 +260,8 @@ function atomicPreserveScript({ live, next, preserve }) {
  * Activates the new release with two renames: the live release moves into <target>.releases/<its id> (read
  * from its marker; "unmarked-<new id>" without one, which the next deployment removes), then the new release
  * takes its place. The site is unavailable only between the renames (milliseconds). If the second rename
- * fails, the previous release is moved back. Prints the id the previous release was stored under.
+ * fails, the previous release is moved back. Once live, the release is no longer pending (markerScript). Prints
+ * the id the previous release was stored under.
  *
  * @param {{ live: string, releases: string, next: string, id: string }} opts
  * @returns {string}
@@ -272,7 +275,7 @@ function releasesSwapScript({ live, releases, next, id }) {
       `if test -z "$old" || test -e "${releases}/$old"; then old=unmarked-${id}; fi; ` +
       `mv ${live} "${releases}/$old"; fi; ` +
       `mv ${next} ${live} || { if test -n "$old"; then mv "${releases}/$old" ${live}; fi; exit 1; }; ` +
-      `echo "PREVIOUS $old"`,
+      `rm -f ${live}/.mydevil-deploy/pending; echo "PREVIOUS $old"`,
   );
 }
 
@@ -290,7 +293,8 @@ function markFailedScript({ dir }) {
 
 /**
  * Lists the releases for `releases` and `rollback`: "LIVE <marker json>" for the live release, then
- * "REL <name> <0|1> <marker json>" for each kept release with a marker (1: marked failed, decision M2-D8).
+ * "REL <name> <0|1> <marker json>" for each kept release with a marker (1: marked failed, decision M2-D8). A release
+ * still marked pending never went live and is not listed.
  *
  * @param {{ live: string, releases: string }} opts
  * @returns {string}
@@ -299,7 +303,8 @@ function releasesListScript({ live, releases }) {
   [live, releases].forEach(assertSafeRemotePath);
   return remoteSh(
     `if test -f ${live}/.mydevil-deploy/release.json; then printf "LIVE "; head -n 1 ${live}/.mydevil-deploy/release.json; fi; ` +
-      `if test -d ${releases}; then for d in ${releases}/*; do if test -f "$d/.mydevil-deploy/release.json"; then ` +
+      `if test -d ${releases}; then for d in ${releases}/*; do if test -f "$d/.mydevil-deploy/pending"; then :; ` +
+      `elif test -f "$d/.mydevil-deploy/release.json"; then ` +
       `f=0; if test -f "$d/.mydevil-deploy/failed"; then f=1; fi; ` +
       `printf "REL %s %s " "\${d##*/}" "$f"; head -n 1 "$d/.mydevil-deploy/release.json"; fi; done; fi; true`,
   );

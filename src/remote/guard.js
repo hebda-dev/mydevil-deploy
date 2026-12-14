@@ -32,7 +32,10 @@ function guardPaths(/** @type {string} */ live) {
 
 /**
  * Takes the lock: `mkdir` is atomic, so of two deployments only one succeeds. Prints one of:
- * - "ACQUIRED";
+ * - "ACQUIRED", only once owner.txt is written (else the release, which checks the token there, could never
+ *   remove the lock); when the write fails (a full quota), the lock is removed again and the answer is "NOLOCK".
+ *   Not checked by reading owner.txt back: between the write and such a check, a release on cancellation may
+ *   remove the lock and another deployment take a new one, which the removal would then hit;
  * - "LOCKED", followed by the owner file of the deployment that holds it (if it has one);
  * - "NODIR" when the directory of the target does not exist, so no lock can be made there;
  * - "NOLOCK <mkdir's error>" when it exists but the lock still cannot be made (no write permission, a full quota).
@@ -48,7 +51,8 @@ function lockAcquireScript({ live, token, owner, since }) {
   safeText(since, 'lock time');
   return remoteSh(
     `if e=$(mkdir ${lock} 2>&1); then ` +
-      `printf "%s\\n" "token=${token}" "owner=${owner}" "since=${since}" > ${lock}/owner.txt; echo ACQUIRED; ` +
+      `if printf "%s\\n" "token=${token}" "owner=${owner}" "since=${since}" > ${lock}/owner.txt; then echo ACQUIRED; ` +
+      `else rm -rf ${lock}; echo "NOLOCK cannot write ${lock}/owner.txt"; fi; ` +
       `elif test -d ${lock}; then echo LOCKED; cat ${lock}/owner.txt 2>/dev/null || true; ` +
       `elif test -d ${parent}; then echo "NOLOCK $e"; else echo NODIR; fi`,
   );
@@ -95,17 +99,22 @@ function lockStatusScript({ live }) {
 
 /**
  * Writes the release marker into a release directory: .mydevil-deploy/release.json (a dot directory, so the
- * web server refuses to serve it).
+ * web server refuses to serve it). `pending` (a new atomic release, before its swap) also writes
+ * .mydevil-deploy/pending first, which the swap removes once the release is live: a release that keeps it never
+ * went live, so the next deployment removes it and rollback never picks it.
  *
- * @param {{ dir: string, release: Record<string, string> }} opts
+ * @param {{ dir: string, release: Record<string, string>, pending?: boolean }} opts
  * @returns {string}
  */
-function markerScript({ dir, release }) {
+function markerScript({ dir, release, pending = false }) {
   assertSafeRemotePath(dir);
   const json = `{${Object.entries(release)
     .map(([k, v]) => `\\"${safeText(k, 'marker key')}\\":\\"${safeText(v, `marker value ${k}`)}\\"`)
     .join(',')}}`;
-  return remoteSh(`set -e; mkdir -p ${dir}/.mydevil-deploy; printf "%s\\n" "${json}" > ${dir}/.mydevil-deploy/release.json`);
+  return remoteSh(
+    `set -e; mkdir -p ${dir}/.mydevil-deploy; ${pending ? `: > ${dir}/.mydevil-deploy/pending; ` : ''}` +
+      `printf "%s\\n" "${json}" > ${dir}/.mydevil-deploy/release.json`,
+  );
 }
 
 /**

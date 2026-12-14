@@ -47,7 +47,7 @@ npx --yes mydevil-deploy@0.1.2 releases
 npx --yes mydevil-deploy@0.1.2 rollback
 ```
 
-Without `--to`, the target is the newest kept release that is older than the live one and not marked failed. The command shows what it
+Without `--to`, the target is the newest kept release that is older than the live one and not marked failed (a release that never went live is not kept). The command shows what it
 is about to do and asks before changing anything. Use `--to <id>` to pick a release (also a newer one, to go
 forward again after a rollback), `--yes` to skip the question (needed in scripts, where there is no terminal), and
 `--dry-run` to see the plan only. `releases --json` and `rollback --json` print JSON lines (see

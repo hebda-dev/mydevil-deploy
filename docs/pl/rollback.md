@@ -47,7 +47,7 @@ npx --yes mydevil-deploy@0.1.2 releases
 npx --yes mydevil-deploy@0.1.2 rollback
 ```
 
-Bez `--to` celem jest najnowsze zachowane wydanie starsze od działającego i nieoznaczone jako nieudane. Polecenie pokazuje, co zrobi, i pyta,
+Bez `--to` celem jest najnowsze zachowane wydanie starsze od działającego i nieoznaczone jako nieudane (wydanie, które nigdy nie trafiło na produkcję, nie jest zachowywane). Polecenie pokazuje, co zrobi, i pyta,
 zanim cokolwiek zmieni. `--to <id>` wskazuje konkretne wydanie (także nowsze, żeby wrócić „do przodu” po
 rollbacku), `--yes` pomija pytanie (potrzebne w skryptach, gdzie nie ma terminala), a `--dry-run` pokazuje tylko
 plan. `releases --json` i `rollback --json` wypisują linie JSON (zob. [Wyjście JSON](cli.md#wyjście-json---json)).

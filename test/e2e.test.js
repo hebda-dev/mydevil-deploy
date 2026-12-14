@@ -224,6 +224,56 @@ test('e2e: malicious target rejected before connecting', () => {
   }
 });
 
+test('e2e: cancelling while the lock is taken still leaves it free', { skip: !hasRsync }, async () => {
+  // Found by test/verify/lock.js. The fake ssh stalls once after the server took the lock, before the answer
+  // arrives (as a slow network does); then the job is cancelled.
+  const d = setup();
+  try {
+    fs.mkdirSync(path.join(d.remote, 'domains', 'x.pl', 'public_html'), { recursive: true });
+    const ssh = path.join(d.bin, 'ssh');
+    fs.renameSync(ssh, `${ssh}.real`);
+    const stalled = path.join(d.root, 'stalled');
+    fs.writeFileSync(ssh, `#!/bin/sh
+case "$*" in
+  *"echo ACQUIRED"*) if [ ! -e '${stalled}' ]; then '${ssh}.real' "$@"; : > '${stalled}'; exec sleep 30; fi ;;
+esac
+exec '${ssh}.real' "$@"
+`, { mode: 0o755 });
+    const stateFile = path.join(d.root, 'state');
+    fs.writeFileSync(stateFile, '');
+    const child = spawn(process.execPath, [MAIN], {
+      env: {
+        PATH: `${d.bin}:${process.env.PATH}`,
+        HOME: d.root,
+        GITHUB_WORKSPACE: d.ws,
+        RUNNER_TEMP: d.temp,
+        GITHUB_STATE: stateFile,
+        INPUT_HOST: 's1.mydevil.net',
+        INPUT_USERNAME: 'jan',
+        INPUT_SSH_PRIVATE_KEY: FAKE_KEY,
+        INPUT_KNOWN_HOSTS: 's1.mydevil.net ssh-ed25519 AAAAC3Nza',
+        INPUT_SOURCE: 'dist',
+        INPUT_TARGET: 'domains/x.pl/public_html',
+        INPUT_EXCLUDE: '*.env',
+      },
+      stdio: 'ignore',
+    });
+    const exited = new Promise((resolve) => child.on('exit', (code) => resolve(code)));
+    const deadline = Date.now() + 10000;
+    while (!fs.existsSync(stalled)) {
+      if (Date.now() > deadline) throw new Error('the lock was never taken');
+      await new Promise((r) => setTimeout(r, 50));
+    }
+    const lock = path.join(d.remote, 'domains', 'x.pl', 'public_html.lock');
+    assert.ok(fs.existsSync(lock), 'the lock is held when the job is cancelled');
+    child.kill('SIGINT');
+    assert.equal(await exited, 1);
+    assert.ok(!fs.existsSync(lock), 'the lock is left after cancel');
+  } finally {
+    fs.rmSync(d.root, { recursive: true, force: true });
+  }
+});
+
 test('e2e: cancelling the job stops the running remote command', { skip: !hasRsync }, async () => {
   const d = setup();
   try {
@@ -457,6 +507,44 @@ test('e2e atomic: the release marker is never carried over into a new release', 
     assert.equal(r.status, 0, r.stdout + r.stderr);
     assert.equal(fs.readFileSync(path.join(s.live, 'index.html'), 'utf8'), 'v5');
     assert.ok(!fs.existsSync(path.join(s.live, '.mydevil-deploy', 'failed')), 'the new release is not marked failed');
+  } finally {
+    fs.rmSync(d.root, { recursive: true, force: true });
+  }
+});
+
+test('e2e atomic: a release whose swap never happened is never picked by rollback, and the next deployment removes it', { skip: !hasRsync }, () => {
+  const d = setup();
+  try {
+    const s = siteDirs(d);
+    fs.mkdirSync(s.domain, { recursive: true });
+    const deploy = (content, extra = {}) => {
+      fs.writeFileSync(path.join(d.ws, 'dist', 'index.html'), content);
+      return runAction(d, { INPUT_STRATEGY: 'atomic', INPUT_HEALTH_URL: 'off', ...extra });
+    };
+    let r = deploy('v1');
+    assert.equal(r.status, 0, r.stdout + r.stderr);
+    const markerOf = (dir) => JSON.parse(fs.readFileSync(path.join(dir, '.mydevil-deploy', 'release.json'), 'utf8'));
+    const v1 = markerOf(s.live);
+    assert.ok(!fs.existsSync(path.join(s.live, '.mydevil-deploy', 'pending')), 'a live release is not pending');
+    r = deploy('v2');
+    assert.equal(r.status, 0, r.stdout + r.stderr);
+    assert.ok(!fs.existsSync(path.join(s.live, '.mydevil-deploy', 'pending')));
+    // What a deployment leaves when the connection is lost after its marker, before the swap: a complete release,
+    // marked, still pending. Its time lies between v1 and v2, so without the pending mark rollback would pick it.
+    const leftoverId = v1.id.replace(/-[0-9a-f]{4}$/, '-ffff');
+    const leftover = path.join(s.releases, leftoverId);
+    fs.cpSync(path.join(s.releases, v1.id), leftover, { recursive: true });
+    fs.writeFileSync(path.join(leftover, 'index.html'), 'never live');
+    fs.writeFileSync(path.join(leftover, '.mydevil-deploy', 'release.json'),
+      `${JSON.stringify({ ...v1, id: leftoverId, time: new Date(Date.parse(v1.time) + 1).toISOString() })}\n`);
+    fs.writeFileSync(path.join(leftover, '.mydevil-deploy', 'pending'), '');
+
+    r = deploy('v3', { INPUT_COMMAND: 'rollback' });
+    assert.equal(r.status, 0, r.stdout + r.stderr);
+    assert.equal(fs.readFileSync(path.join(s.live, 'index.html'), 'utf8'), 'v1', 'rollback goes back to v1, not to the pending release');
+    r = deploy('v4');
+    assert.equal(r.status, 0, r.stdout + r.stderr);
+    assert.ok(!releaseIds(s).includes(leftoverId), 'the next deployment removes the pending release');
   } finally {
     fs.rmSync(d.root, { recursive: true, force: true });
   }

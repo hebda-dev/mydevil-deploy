@@ -83,8 +83,10 @@ domains/example.com/
   usuwane, więc na serwerze nigdy nie ma więcej niż `keep_releases + 1` kopii strony: w trakcie deployu to
   działające wydanie, zachowane i nowe. System plików MyDevil nie współdzieli bloków między kopiami, więc każde
   wydanie kosztuje pełny rozmiar; duże dane trzymaj poza wydaniem (`exclude`).
-- **Wydanie, którego wysyłka albo komendy się nie udały,** zostaje w `<target>.releases` do następnego deployu,
-  który je usuwa; nigdy nie trafiło na produkcję.
+- **Wydanie, którego wysyłka, komendy albo podmiana się nie udały,** zostaje w `<target>.releases` do następnego
+  deployu, który je usuwa; nigdy nie trafiło na produkcję, więc `rollback` nigdy go nie wybierze. Do chwili
+  podmiany nowe wydanie jest oznaczone jako oczekujące (`.mydevil-deploy/pending`), więc nawet połączenie zerwane
+  między zapisem znacznika a podmianą nie zostawia wydania, które wygląda na gotowe.
 - **Każde wydanie ma swoje id w znaczniku** (`.mydevil-deploy/release.json`), a akcja zwraca je jako
   [wyjście](inputs.md#wyjścia) `release_id`.
 - **Katalogi z wcześniejszych wersji narzędzia** (`<target>.next`, `<target>.prev`) nie są już używane. Deploy je

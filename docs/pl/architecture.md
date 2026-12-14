@@ -26,7 +26,7 @@ wdrożenia są wszędzie takie same.
 | `src/rsync.js` | argumenty uploadu | wyłącznie tablice argumentów; `.git` jest zawsze wykluczony, a plik konfiguracyjny zawsze ukryty (`configHidePatterns`) |
 | `src/remote/sh.js` | skrypty uruchamiane na serwerze i tekst, który z niego wraca | każda ścieżka jest ponownie sprawdzana ścisłym wzorcem; skrypty są opakowane w `sh -c '…'` i odrzucają apostrofy; tekst odczytany z serwera trafia do komunikatów tylko przez `printable` (znaki sterujące zastąpione), bo może go zapisać wszystko, co działa na koncie |
 | `src/remote/atomic.js` | tryb atomowy na serwerze | `<target>.releases/<id>` obok katalogu docelowego, nigdy w web roocie; zamiana przez dwie zmiany nazwy; najwyżej `keep_releases + 1` kopii; ścieżki `shared` to bezwzględne symlinki do `<target>.shared`, zasiewane tylko z prawdziwych kopii (nigdy przez symlink) |
-| `src/remote/guard.js` | blokada, znacznik wydania, adopcja na serwerze | blokada przez `mkdir` (atomowe), zwalniana tylko tokenem właściciela; wartości w skryptach ze ścisłego alfabetu |
+| `src/remote/guard.js` | blokada, znacznik wydania, adopcja na serwerze | blokada przez `mkdir` (atomowe), zwalniana tylko tokenem właściciela; nowe wydanie atomowe jest oczekujące, dopóki podmiana nie zrobi go działającym; wartości w skryptach ze ścisłego alfabetu |
 | `src/remote/devil.js` | wyjście `devil` na serwerze | czytane po kolumnach; nieznany układ to błąd, nigdy zgadywanie |
 | `src/remote/db.js` | kopia bazy na serwerze | dane logowania tylko z `~/.my.cnf` / `~/.pgpass`, nigdy w wierszu poleceń |
 | `src/errors.js` | błędy pokazywane użytkownikowi | każdy błąd to `MddError` z kodem z katalogu, opisanym w [Kodach błędów](errors.md) |
