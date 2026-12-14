@@ -114,7 +114,7 @@ Use these to prove the check still works after you change it. Make the change, r
 
 ## Coverage record
 
-Sync commit: `6d00cb5` plus the pending-marker fix, which was not yet committed when the checker was last confirmed. Once it is committed, replace this with that commit.
+Sync commit: `68cd231` (the commit at which the checker was last confirmed to describe the code below).
 
 | File | Covered |
 |---|---|
@@ -125,7 +125,7 @@ Sync commit: `6d00cb5` plus the pending-marker fix, which was not yet committed 
 To see whether the verification needs another look:
 
 ```bash
-git diff --stat 6d00cb5 -- src/deploy.js src/remote/atomic.js src/remote/guard.js test/verify/release-lifecycle.js
+git diff --stat 68cd231 -- src/deploy.js src/remote/atomic.js src/remote/guard.js test/verify/release-lifecycle.js
 ```
 
 If those files changed, read the changes against the checker: a new server call needs a name in `describeScript`;
