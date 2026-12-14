@@ -82,8 +82,10 @@ domains/example.com/
   removed, so the server never holds more than `keep_releases + 1` copies of the site: during a deployment
   the live release, the kept ones and the new one. MyDevil's file system does not share blocks between
   copies, so every release costs its full size; keep large data out of the release (`exclude`).
-- **A release whose upload or commands failed** is left in `<target>.releases` until the next deployment
-  removes it; it never went live.
+- **A release whose upload, commands or swap failed** is left in `<target>.releases` until the next deployment
+  removes it; it never went live, so `rollback` never picks it. Until its swap, a new release is marked
+  pending (`.mydevil-deploy/pending`), so even a connection lost between its marker and the swap leaves no release
+  that looks finished.
 - **Every release has its id in the marker** (`.mydevil-deploy/release.json`), and the action returns it as the
   `release_id` [output](inputs.md#outputs).
 - **Directories from earlier versions of this tool** (`<target>.next`, `<target>.prev`) are no longer used. A

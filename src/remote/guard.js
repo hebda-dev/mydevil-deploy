@@ -95,17 +95,22 @@ function lockStatusScript({ live }) {
 
 /**
  * Writes the release marker into a release directory: .mydevil-deploy/release.json (a dot directory, so the
- * web server refuses to serve it).
+ * web server refuses to serve it). `pending` (a new atomic release, before its swap) also writes
+ * .mydevil-deploy/pending first, which the swap removes once the release is live: a release that keeps it never
+ * went live, so the next deployment removes it and rollback never picks it.
  *
- * @param {{ dir: string, release: Record<string, string> }} opts
+ * @param {{ dir: string, release: Record<string, string>, pending?: boolean }} opts
  * @returns {string}
  */
-function markerScript({ dir, release }) {
+function markerScript({ dir, release, pending = false }) {
   assertSafeRemotePath(dir);
   const json = `{${Object.entries(release)
     .map(([k, v]) => `\\"${safeText(k, 'marker key')}\\":\\"${safeText(v, `marker value ${k}`)}\\"`)
     .join(',')}}`;
-  return remoteSh(`set -e; mkdir -p ${dir}/.mydevil-deploy; printf "%s\\n" "${json}" > ${dir}/.mydevil-deploy/release.json`);
+  return remoteSh(
+    `set -e; mkdir -p ${dir}/.mydevil-deploy; ${pending ? `: > ${dir}/.mydevil-deploy/pending; ` : ''}` +
+      `printf "%s\\n" "${json}" > ${dir}/.mydevil-deploy/release.json`,
+  );
 }
 
 /**

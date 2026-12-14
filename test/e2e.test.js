@@ -462,6 +462,44 @@ test('e2e atomic: the release marker is never carried over into a new release', 
   }
 });
 
+test('e2e atomic: a release whose swap never happened is never picked by rollback, and the next deployment removes it', { skip: !hasRsync }, () => {
+  const d = setup();
+  try {
+    const s = siteDirs(d);
+    fs.mkdirSync(s.domain, { recursive: true });
+    const deploy = (content, extra = {}) => {
+      fs.writeFileSync(path.join(d.ws, 'dist', 'index.html'), content);
+      return runAction(d, { INPUT_STRATEGY: 'atomic', INPUT_HEALTH_URL: 'off', ...extra });
+    };
+    let r = deploy('v1');
+    assert.equal(r.status, 0, r.stdout + r.stderr);
+    const markerOf = (dir) => JSON.parse(fs.readFileSync(path.join(dir, '.mydevil-deploy', 'release.json'), 'utf8'));
+    const v1 = markerOf(s.live);
+    assert.ok(!fs.existsSync(path.join(s.live, '.mydevil-deploy', 'pending')), 'a live release is not pending');
+    r = deploy('v2');
+    assert.equal(r.status, 0, r.stdout + r.stderr);
+    assert.ok(!fs.existsSync(path.join(s.live, '.mydevil-deploy', 'pending')));
+    // What a deployment leaves when the connection is lost after its marker, before the swap: a complete release,
+    // marked, still pending. Its time lies between v1 and v2, so without the pending mark rollback would pick it.
+    const leftoverId = v1.id.replace(/-[0-9a-f]{4}$/, '-ffff');
+    const leftover = path.join(s.releases, leftoverId);
+    fs.cpSync(path.join(s.releases, v1.id), leftover, { recursive: true });
+    fs.writeFileSync(path.join(leftover, 'index.html'), 'never live');
+    fs.writeFileSync(path.join(leftover, '.mydevil-deploy', 'release.json'),
+      `${JSON.stringify({ ...v1, id: leftoverId, time: new Date(Date.parse(v1.time) + 1).toISOString() })}\n`);
+    fs.writeFileSync(path.join(leftover, '.mydevil-deploy', 'pending'), '');
+
+    r = deploy('v3', { INPUT_COMMAND: 'rollback' });
+    assert.equal(r.status, 0, r.stdout + r.stderr);
+    assert.equal(fs.readFileSync(path.join(s.live, 'index.html'), 'utf8'), 'v1', 'rollback goes back to v1, not to the pending release');
+    r = deploy('v4');
+    assert.equal(r.status, 0, r.stdout + r.stderr);
+    assert.ok(!releaseIds(s).includes(leftoverId), 'the next deployment removes the pending release');
+  } finally {
+    fs.rmSync(d.root, { recursive: true, force: true });
+  }
+});
+
 test('e2e atomic: dry run changes nothing', { skip: !hasRsync }, () => {
   const d = setup();
   try {

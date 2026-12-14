@@ -294,9 +294,10 @@ async function deploy({ cfg, sourceDir, baseDir, sshOpts, io, meta = {}, rollbac
       }
     }
   });
-  const marker = (dir) =>
+  const marker = (dir, pending = false) =>
     ssh(markerScript({
       dir,
+      pending,
       release: {
         id: releaseId,
         time: now.toISOString(),
@@ -409,8 +410,10 @@ async function deploy({ cfg, sourceDir, baseDir, sshOpts, io, meta = {}, rollbac
       'activate',
       atomic &&
         (async () => {
-          // A rollback activates a kept release as it is: its marker stays the one it was deployed with.
-          if (!rollback) await marker(cfg.paths.next);
+          // A rollback activates a kept release as it is: its marker stays the one it was deployed with. A new
+          // release stays pending until the swap makes it live, so if the swap never happens (a lost connection),
+          // the next deployment removes it and rollback never picks it.
+          if (!rollback) await marker(cfg.paths.next, true);
           const id = rollback ? rollbackId : releaseId;
           const out = await sshCapture(releasesSwapScript({ ...cfg.paths, id }));
           previousId = /^PREVIOUS (\S*)/m.exec(out)?.[1] ?? '';

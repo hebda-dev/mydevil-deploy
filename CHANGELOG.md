@@ -67,6 +67,14 @@ contract. A published preset version (for example `laravel@1`) never changes, al
   the account and the website of each environment, then the CI platform. When an update changes the server, the old
   `known_hosts` is no longer kept (it belonged to the other server); the next steps say to pin the new one.
 
+### Fixed
+
+- **`rollback` never picks a release that never went live.** A deployment whose connection was lost after the
+  release marker was written but before the swap left a complete-looking release; the next deployment kept it,
+  and the default `rollback` could activate it instead of the release that was live before. A new release is now
+  marked pending (`.mydevil-deploy/pending`) until the swap makes it live; pending releases are not listed, never
+  picked, and removed by the next deployment. Releases from earlier versions are unaffected.
+
 ## [0.1.2] - 2026-12-04
 
 ### Added
