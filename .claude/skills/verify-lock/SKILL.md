@@ -189,7 +189,7 @@ Make the change, run, expect the violation, then `git checkout` the files.
 
 ## Coverage record
 
-Sync commit: `SYNC_COMMIT` (the commit at which the checker was last confirmed to describe the code below).
+Sync commit: `7034e6e` (the commit at which the checker was last confirmed to describe the code below).
 
 | File | Covered |
 |---|---|
@@ -201,7 +201,7 @@ Sync commit: `SYNC_COMMIT` (the commit at which the checker was last confirmed t
 To see whether the verification needs another look:
 
 ```bash
-git diff --stat SYNC_COMMIT -- src/remote/guard.js src/deploy.js src/main.js bin/mydevil-deploy.js test/verify/lock.js
+git diff --stat 7034e6e -- src/remote/guard.js src/deploy.js src/main.js bin/mydevil-deploy.js test/verify/lock.js
 ```
 
 If those files changed, read the changes against the checker: a new server call in `deploy()` needs a name in
