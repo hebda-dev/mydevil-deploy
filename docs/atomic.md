@@ -88,6 +88,9 @@ domains/example.com/
   `release_id` [output](inputs.md#outputs).
 - **Directories from earlier versions of this tool** (`<target>.next`, `<target>.prev`) are no longer used. A
   deployment reports them with the command that removes them, but never removes them itself.
+- **The layout is stable from 1.0**: `<target>.releases/<id>` (ids `YYYYMMDD-HHMMSS-xxxx`), `<target>.shared`,
+  `<target>.lock`, `<target>.pre-mydevil-deploy` and the marker `.mydevil-deploy/release.json` keep their names
+  and meaning, so your own scripts may rely on them (for example on files in `<target>.shared`).
 
 ## Shared paths
 

@@ -52,7 +52,7 @@ before. A deployment, `releases`, `rollback` and `unlock` still need `--env`.
 | `hosting` | the brand of the server, from its name: MyDevil, SMALL.PL or hostUNO ([Hosting](hosting.md)); a `~/.ssh/config` alias is resolved with `ssh -G`. A brand not yet tested on a real account says so, and a server of no known brand is a warning: a deployment there works as before |
 | `ssh` | the connection and the host key |
 | `site` | the website of `domain` in `devil www list`, and its type against the preset ([MDD-410](errors.md#mdd-410)) |
-| `runtime` | that the binaries of the runtime versions exist, e.g. `/usr/local/bin/npm24` |
+| `runtime` | that the binaries of the runtime versions exist, e.g. `/usr/local/bin/npm24` ([MDD-412](errors.md#mdd-412)) |
 | `target` | whether mydevil-deploy deployed the target already, or the first deployment needs `adopt` ([MDD-407](errors.md#mdd-407)) |
 | `lock` | whether a deployment holds the lock ([MDD-406](errors.md#mdd-406)), and whether the directory of the target exists and is writable, so that a deployment can take it ([MDD-411](errors.md#mdd-411)) |
 | `releases` | the kept releases, their size, and failed ones |
@@ -66,3 +66,6 @@ The findings are in English, or in Polish when your locale is Polish (`LANG=pl_P
 `--lang pl` chooses. Error codes stay the same in both. With `--json`, the command prints one JSON object per
 environment instead, one per line: `{ "type": "doctor", "env": "production", "findings": [{ "status", "check",
 "code", "message", "fix" }], "summary": { … } }`. `env` is left out when the file has no environments.
+
+A later release may add checks and findings, including new warnings; the names of the existing checks stay from
+1.0.

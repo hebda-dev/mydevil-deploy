@@ -75,7 +75,11 @@ was made, its path is printed at the end (`Database backup file: ~/…`).
 
 For scripts and agents, `--json` prints one JSON object per line on **stdout**. Log lines and the output of
 `ssh` and `rsync` go to **stderr**, and so do workflow commands in GitHub Actions (`::add-mask::`, `::error::`),
-so a workflow can save stdout without the key ever ending up in that file. The format may still change before 1.0.
+so a workflow can save stdout without the key ever ending up in that file.
+
+From 1.0 the types and fields below keep their names and meaning. A later 1.x release may add event types and
+fields, so ignore what you do not know, and recognise a step by `step`, not by `index`: a later release may add
+[steps](steps.md).
 
 | `type` | Fields |
 |---|---|
@@ -86,13 +90,24 @@ so a workflow can save stdout without the key ever ending up in that file. The f
 | `rollback` | `from`, `to`, `ok`: an [automatic rollback](rollback.md#automatic-rollback) after a failed step |
 | `summary` | `ok`, `dry_run`, `strategy`, `target`, `release_id`, `previous_release_id`, `rolled_back_to`, `url`, `changed_files`, `db_backup_file`, `health` (`url`, `status`), `steps` (each with `step`, `status`: `done`, `failed`, `skipped`, `planned` or `not_run`, and `ms`, `reason` or `plan`), and `error` after a failure |
 | `error` | `code`, `message`; the last line when the command fails, also for an invalid option |
+| `config` | `config print`: `env`, `preset`, `runtime`, `settings` (with `--show-origin` each one as `value` and `origin`) |
+| `config_valid` | `config validate`: `file`, `env` |
+| `releases` | `releases`: `releases`, each with `id`, `time`, `commit`, `strategy`, `tool` (the version that made it), `live`, `failed` |
+| `check`, `doctor` | one per environment: `env` (left out without environments), `lang`, `findings` (each with `status`, `check`, `message`, and `code` and `fix` when there are any), `summary` (`ok`, `warning`, `error`); see [Checks](doctor.md#language-and-json) |
 
 ```text
 {"type":"step_start","step":"preflight","index":1,"total":10}
 {"type":"step_end","step":"preflight","ms":312,"ok":true}
 …
-{"type":"summary","ok":true,"dry_run":false,"strategy":"atomic","target":"domains/example.com/public_html/",…}
+{"type":"summary","ok":true,"dry_run":false,"strategy":"atomic","target":"domains/example.com/public_html",…}
 ```
+
+### Exit codes
+
+`0` when the command did what it was asked, `1` for any error: an invalid option, a failed step, a cancelled run.
+The kind of error is in its code (`MDD-…`), not in the exit code. `check` and `doctor` exit with `1` when a finding
+is an error (warnings leave `0`). `config upgrade` exits with `1` while something is left to change by hand, and
+with `--check` also when there is anything to change. These stay from 1.0.
 
 ## Setting up a project with `init`
 
@@ -149,7 +164,8 @@ Then it shows the files it will write and the **changes on the server**, and ask
   `glab` on stdin (never as an argument, never printed) as the CI secret, and only then added to
   `~/.ssh/authorized_keys` as `restrict,expiry-time="<in 90 days>" … mydevil-deploy <project> <date>`. The
   directory is always removed. Without `gh`/`glab` no key is made, unless `--key-file <file>` asks for it as a
-  new 0600 file. [`doctor`](doctor.md) warns two weeks before the key expires.
+  new 0600 file. [`doctor`](doctor.md) warns two weeks before the key expires. The comment of the key and the
+  `Match` block in `~/.ssh/mydevil-deploy.conf` keep their form from 1.0: later versions find their keys by them.
 - For presets that share `.env` (Laravel, Django): `<target>.shared/.env` (0600), only when there is none yet
   (an existing one is not listed and stays as it is).
 - For PHP websites with shared paths: `php_openbasedir` of the website set to the target and its shared
@@ -365,6 +381,21 @@ deploy:
     - npx --yes mydevil-deploy@0.1.2 -c mydevil-deploy.json
   # MYDEVIL_SSH_KEY and MYDEVIL_KNOWN_HOSTS: Settings → CI/CD → Variables (protected, masked)
 ```
+
+## Environment variables
+
+| Variable | What it does |
+|---|---|
+| `MYDEVIL_SSH_KEY` | the private key, for CI without ssh-agent; written to a temporary 0600 file, and `~/.ssh/config` is then ignored (see [Authentication](#authentication)) |
+| `MYDEVIL_KNOWN_HOSTS` | `known_hosts` entries for `MYDEVIL_SSH_KEY`, unless the config file or `--known-hosts` gives them |
+| `MYDEVIL_DEPLOY_NO_REFERRAL` | `init`: leave the referral link out of the [new-account offer](#no-account-yet) |
+| `LANG`, `LC_ALL`, `LC_MESSAGES` | the language of `check`, `doctor` and `init` without `--lang` |
+| `CI` | when set, `init` makes no new-account offer |
+| `MYDEVIL_DEPLOY_VERSION`, `MYDEVIL_ENV`, `MYDEVIL_CONFIG`, `MYDEVIL_SSH_KEY_FILE` | variables of the [GitLab template](ci.md#gitlab-ci), read by its job, not by the CLI |
+
+Names that start with `MYDEVIL_DEPLOY_` switch something in the tool; the other `MYDEVIL_` names carry the
+connection or the job. Names such as `MYDEVIL_USER` in the examples are your own CI secrets, not read by the tool.
+The names above stay from 1.0.
 
 ## Differences from the action
 

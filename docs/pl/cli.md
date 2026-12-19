@@ -75,8 +75,11 @@ powstała kopia bazy, na końcu wypisywana jest jej ścieżka (`Database backup 
 
 Dla skryptów i agentów `--json` wypisuje na **stdout** jeden obiekt JSON w każdej linii. Linie logu oraz
 wyjście `ssh` i `rsync` trafiają na **stderr**, podobnie jak komendy workflow w GitHub Actions (`::add-mask::`,
-`::error::`). Workflow może więc zapisać stdout do pliku i klucz nigdy do niego nie trafi. Format może się jeszcze
-zmienić przed 1.0.
+`::error::`). Workflow może więc zapisać stdout do pliku i klucz nigdy do niego nie trafi.
+
+Od 1.0 typy i pola z tabeli zachowują nazwy i znaczenie. Kolejne wydanie 1.x może dodać typy zdarzeń i pola, więc
+pomijaj to, czego nie znasz, a krok rozpoznawaj po `step`, nie po `index`: późniejsze wydanie może dodać
+[kroki](steps.md).
 
 | `type` | Pola |
 |---|---|
@@ -87,13 +90,24 @@ zmienić przed 1.0.
 | `rollback` | `from`, `to`, `ok`: [automatyczny rollback](rollback.md#automatyczny-rollback) po nieudanym kroku |
 | `summary` | `ok`, `dry_run`, `strategy`, `target`, `release_id`, `previous_release_id`, `rolled_back_to`, `url`, `changed_files`, `db_backup_file`, `health` (`url`, `status`), `steps` (każdy z `step`, `status`: `done`, `failed`, `skipped`, `planned` albo `not_run`, oraz `ms`, `reason` lub `plan`) i `error` po błędzie |
 | `error` | `code`, `message`; ostatnia linia, gdy polecenie kończy się błędem, także przy złej opcji |
+| `config` | `config print`: `env`, `preset`, `runtime`, `settings` (z `--show-origin` każde jako `value` i `origin`) |
+| `config_valid` | `config validate`: `file`, `env` |
+| `releases` | `releases`: `releases`, każde z `id`, `time`, `commit`, `strategy`, `tool` (wersja, która je zrobiła), `live`, `failed` |
+| `check`, `doctor` | po jednym na środowisko: `env` (pomijane bez środowisk), `lang`, `findings` (każdy z `status`, `check`, `message` oraz `code` i `fix`, jeśli są), `summary` (`ok`, `warning`, `error`); zob. [Sprawdzanie](doctor.md#język-i-json) |
 
 ```text
 {"type":"step_start","step":"preflight","index":1,"total":10}
 {"type":"step_end","step":"preflight","ms":312,"ok":true}
 …
-{"type":"summary","ok":true,"dry_run":false,"strategy":"atomic","target":"domains/example.com/public_html/",…}
+{"type":"summary","ok":true,"dry_run":false,"strategy":"atomic","target":"domains/example.com/public_html",…}
 ```
+
+### Kody wyjścia
+
+`0`, gdy polecenie zrobiło to, o co je poproszono, `1` przy każdym błędzie: złej opcji, nieudanym kroku,
+przerwaniu. Rodzaj błędu mówi jego kod (`MDD-…`), nie kod wyjścia. `check` i `doctor` kończą się kodem `1`, gdy
+któryś wynik jest błędem (ostrzeżenia zostawiają `0`). `config upgrade` kończy się kodem `1`, dopóki coś zostaje
+do zmiany ręcznej, a z `--check` także wtedy, gdy jest coś do zmiany. Od 1.0 to się nie zmienia.
 
 ## Konfiguracja projektu przez `init`
 
@@ -151,6 +165,8 @@ Potem pokazuje pliki, które zapisze, i **zmiany na serwerze**, i pyta jeszcze r
   dopiero potem dodawany do `~/.ssh/authorized_keys` jako `restrict,expiry-time="<za 90 dni>" … mydevil-deploy
   <projekt> <data>`. Katalog jest zawsze usuwany. Bez `gh`/`glab` klucz nie powstaje, chyba że `--key-file
   <plik>` poprosi o niego jako nowy plik 0600. [`doctor`](doctor.md) ostrzega dwa tygodnie przed wygaśnięciem.
+  Komentarz klucza i blok `Match` w `~/.ssh/mydevil-deploy.conf` zachowują swoją postać od 1.0: późniejsze wersje
+  rozpoznają po nich swoje klucze.
 - Dla presetów, które współdzielą `.env` (Laravel, Django): `<target>.shared/.env` (0600), tylko gdy jeszcze go
   nie ma (istniejącego nie ma na liście i zostaje bez zmian).
 - Dla stron PHP ze ścieżkami wspólnymi: `php_openbasedir` strony ustawione na katalog docelowy i jego katalog
@@ -364,6 +380,21 @@ deploy:
     - npx --yes mydevil-deploy@0.1.2 -c mydevil-deploy.json
   # MYDEVIL_SSH_KEY i MYDEVIL_KNOWN_HOSTS: Settings → CI/CD → Variables (protected, masked)
 ```
+
+## Zmienne środowiskowe
+
+| Zmienna | Co robi |
+|---|---|
+| `MYDEVIL_SSH_KEY` | klucz prywatny dla CI bez ssh-agenta; trafia do tymczasowego pliku 0600, a `~/.ssh/config` jest wtedy pomijany (zob. [Uwierzytelnianie](#uwierzytelnianie)) |
+| `MYDEVIL_KNOWN_HOSTS` | wpisy `known_hosts` do `MYDEVIL_SSH_KEY`, chyba że podaje je plik konfiguracyjny albo `--known-hosts` |
+| `MYDEVIL_DEPLOY_NO_REFERRAL` | `init`: bez linku polecającego w [propozycji nowego konta](#nie-masz-konta) |
+| `LANG`, `LC_ALL`, `LC_MESSAGES` | język `check`, `doctor` i `init` bez `--lang` |
+| `CI` | gdy jest ustawiona, `init` nie proponuje nowego konta |
+| `MYDEVIL_DEPLOY_VERSION`, `MYDEVIL_ENV`, `MYDEVIL_CONFIG`, `MYDEVIL_SSH_KEY_FILE` | zmienne [szablonu GitLaba](ci.md#gitlab-ci), czytane przez jego job, nie przez CLI |
+
+Nazwy zaczynające się od `MYDEVIL_DEPLOY_` przełączają coś w narzędziu; pozostałe nazwy `MYDEVIL_` niosą
+połączenie albo ustawienia joba. Nazwy takie jak `MYDEVIL_USER` w przykładach to twoje własne sekrety CI, których
+narzędzie nie czyta. Od 1.0 te nazwy się nie zmieniają.
 
 ## Różnice względem akcji
 

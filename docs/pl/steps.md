@@ -20,6 +20,10 @@ linię nagłówka.
 [Rollback](rollback.md) wykonuje te same kroki: `upload`, `shared`, `prepare` i `migrate` są pomijane (wydanie
 już jest na serwerze), a `activate` przywraca wcześniejsze wydanie.
 
+Od 1.0 nazwy i kolejność tych kroków się nie zmieniają. Późniejsze wydanie może dodać krok (zmienią się wtedy
+`index` i `total` w `step_start` w [`--json`](cli.md#wyjście-json---json)), ale nigdy nie usunie ani nie przestawi
+istniejącego, więc skrypty powinny rozpoznawać krok po nazwie.
+
 `prepare_command`, `migrate_command` i `after_activate_command` działają przez SSH bez terminala i z ustawionym
 `NO_COLOR=1`, więc narzędzia zgodne z [no-color.org](https://no-color.org/) (artisan, Composer i inne) nie
 wstawiają kodów kolorów do logu CI.

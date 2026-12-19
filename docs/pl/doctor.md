@@ -53,7 +53,7 @@ albo `MYDEVIL_SSH_KEY` w CI) i tylko czyta:
 | `hosting` | markę serwera po jego nazwie: MyDevil, SMALL.PL albo hostUNO ([Hosting](hosting.md)); alias z `~/.ssh/config` rozwija przez `ssh -G`. Marka jeszcze niesprawdzona na prawdziwym koncie mówi o tym, a serwer żadnej znanej marki to ostrzeżenie: deploy działa tam jak dotąd |
 | `ssh` | połączenie i klucz hosta |
 | `site` | stronę z `domain` w `devil www list` i jej typ względem presetu ([MDD-410](errors.md#mdd-410)) |
-| `runtime` | czy istnieją binarki wersji z runtime, np. `/usr/local/bin/npm24` |
+| `runtime` | czy istnieją binarki wersji z runtime, np. `/usr/local/bin/npm24` ([MDD-412](errors.md#mdd-412)) |
 | `target` | czy mydevil-deploy już wdrożył katalog docelowy, czy pierwszy deploy potrzebuje `adopt` ([MDD-407](errors.md#mdd-407)) |
 | `lock` | czy jakiś deploy trzyma blokadę ([MDD-406](errors.md#mdd-406)) i czy katalog, w którym leży target, istnieje i można w nim zapisywać, żeby deploy mógł ją założyć ([MDD-411](errors.md#mdd-411)) |
 | `releases` | zachowane wydania, ich rozmiar i nieudane |
@@ -67,3 +67,6 @@ Wyniki są po angielsku albo po polsku, gdy locale jest polskie (`LANG=pl_PL.UTF
 `--lang pl` wybiera język. Kody błędów są w obu takie same. Z `--json` polecenie wypisuje zamiast tego jeden
 obiekt JSON na każde środowisko, po jednym w linii: `{ "type": "doctor", "env": "production", "findings": [{
 "status", "check", "code", "message", "fix" }], "summary": { … } }`. Pola `env` nie ma, gdy plik nie ma środowisk.
+
+Późniejsze wydanie może dodać sprawdzenia i wyniki, także nowe ostrzeżenia; nazwy istniejących sprawdzeń od 1.0 się
+nie zmieniają.

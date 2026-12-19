@@ -314,7 +314,7 @@ test('CLI --json: events, warnings and a summary as JSON lines on stdout; logs a
   assert.equal(summary.type, 'summary');
   assert.equal(summary.ok, true);
   assert.equal(summary.changed_files, 2, ok.stderr);
-  assert.equal(summary.target, 'domains/example.com/public_html/');
+  assert.equal(summary.target, 'domains/example.com/public_html');
   assert.deepEqual(summary.steps.map((s) => s.status), ['done', 'done', 'skipped', 'skipped', 'skipped', 'skipped', 'skipped', 'skipped', 'skipped', 'done']);
   assert.match(ok.stderr, /Deploy: dist\/ -> s1\.mydevil\.net:domains\/example\.com\/public_html/);
   assert.match(ok.stderr, /<f\+{9,} index\.html/);
@@ -610,7 +610,7 @@ test('CLI check and doctor: findings in English or Polish, JSON, exit code 1 onl
     assert.match(doc.stdout, /^\[ OK \] hosting  s1\.mydevil\.net is a MyDevil server$/m);
     assert.match(doc.stdout, /^\[ OK \] ssh      Connected to s1\.mydevil\.net as login; the host key matches$/m);
     assert.match(doc.stdout, /^\[ OK \] site     Website example\.com: type nodejs, directory domains\/example\.com\/public_nodejs$/m);
-    assert.match(doc.stdout, /^\[FAIL\] runtime  MDD-130: Missing on the server: npx24$/m);
+    assert.match(doc.stdout, /^\[FAIL\] runtime  MDD-412: Missing on the server: npx24$/m);
     assert.match(doc.stdout, /^\[ OK \] target   domains\/example\.com\/public_nodejs does not exist yet or is empty/m);
     assert.match(doc.stdout, /^\[ OK \] lock     No deployment holds the lock$/m);
     assert.match(doc.stdout, /^\[ OK \] releases 0 kept release\(s\), 0 MB in domains\/example\.com\/public_nodejs\.releases$/m);

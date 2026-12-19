@@ -19,6 +19,10 @@ the log shows both: on GitHub each step that runs is a collapsible group, the CL
 A [rollback](rollback.md) runs the same steps: `upload`, `shared`, `prepare` and `migrate` are skipped (the
 release is already on the server), and `activate` swaps the earlier release back in.
 
+From 1.0 the names and the order of these steps stay. A later release may add a step (the `index` and `total` of
+`step_start` in [`--json`](cli.md#json-output---json) then change), but never removes or reorders one, so scripts
+should recognise a step by its name.
+
 `prepare_command`, `migrate_command` and `after_activate_command` run over SSH without a terminal and with
 `NO_COLOR=1` set, so tools that follow [no-color.org](https://no-color.org/) (artisan, Composer and others) leave
 colour codes out of the CI log.

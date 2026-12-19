@@ -89,6 +89,9 @@ domains/example.com/
   [wyjście](inputs.md#wyjścia) `release_id`.
 - **Katalogi z wcześniejszych wersji narzędzia** (`<target>.next`, `<target>.prev`) nie są już używane. Deploy je
   zgłasza razem z poleceniem, które je usuwa, ale sam nigdy ich nie usuwa.
+- **Ten układ jest stały od 1.0**: `<target>.releases/<id>` (id `RRRRMMDD-GGMMSS-xxxx`), `<target>.shared`,
+  `<target>.lock`, `<target>.pre-mydevil-deploy` i znacznik `.mydevil-deploy/release.json` zachowują nazwy i
+  znaczenie, więc twoje skrypty mogą na nich polegać (np. na plikach w `<target>.shared`).
 
 ## Ścieżki wspólne
 

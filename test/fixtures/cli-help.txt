@@ -109,7 +109,7 @@ Other:
   --env <name>                 Environment of the config file to use (needed when it has several;
                                without it check and doctor go through all of them)
   --json                       Print the steps, warnings, errors and a summary as JSON lines on stdout;
-                               logs and the output of ssh and rsync go to stderr (format not stable before 1.0)
+                               logs and the output of ssh and rsync go to stderr (see JSON output in the docs)
   --help, -h                   Show this help
   --version, -v                Show the version
 

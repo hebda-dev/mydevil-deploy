@@ -489,7 +489,8 @@ async function deploy({ cfg, sourceDir, baseDir, sshOpts, io, meta = {}, rollbac
       ok: !error,
       dry_run: dryRun,
       strategy: cfg.strategy,
-      target: cfg.target,
+      // As every message names it: without the trailing slash rsync needs.
+      target: cfg.target.replace(/\/+$/, ''),
       release_id: dryRun ? '' : rollback ? rollbackId : releaseId,
       previous_release_id: previousId,
       rolled_back_to: rolledBackTo,
